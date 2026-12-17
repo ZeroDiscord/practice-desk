@@ -57,7 +57,7 @@ flowchart LR
 
 The durable queue is a PostgreSQL table. A one-second scheduler tops up to eight ephemeral Redis wake-ups. A task leases work only when it actually starts. Redis loss discards wake-ups and cached answers. Restarting Redis lets the scheduler refill. An unavailable database prevents admission and search, and readiness fails. The API verifies the database and Redis independently of worker health. A cache exception falls back to database retrieval. Writes acknowledged before an outage remain in the database volume.
 
-Bounded work includes 80 pending documents per firm by default, one active lease per firm, three attempts per stage, 24 seconds per Tesseract process and 180/200 second Celery soft/hard limits per stage. A dead worker leaves a 215 second lease. Expiration consumes the attempt and uses the same failure policy. The lease token prevents a stale completion. Extraction and indexing share one worker queue, so a single CPU slot cannot preempt a long page. Requests continue in another process.
+Bounded work includes 200 pending documents or 960 MiB of pending originals per firm by default, one active lease per firm, three attempts per stage, 24 seconds per Tesseract process and 180/200 second Celery soft/hard limits per stage. A dead worker leaves a 215 second lease. Expiration consumes the attempt and uses the same failure policy. The lease token prevents a stale completion. Extraction and indexing share one worker queue, so a single CPU slot cannot preempt a long page. Requests continue in another process.
 
 ## Adaptive extraction
 
@@ -112,12 +112,12 @@ At 1 MiB per original, 20,000 daily uploads consume about 19.5 GiB/day or 586 Gi
 
 * Use a managed or self-operated HTTPS load balancer across stateless API hosts. Run independent Celery pools on CPU hosts. Increase slots across firms before raising a single firm's cap. Keep one scheduler or elect a leader. At high claim rates partition scheduling by firm and replace the short global advisory lock with per-shard coordination.
 * Measure admitted versus completed jobs, oldest pending age, retries, failures per stage and query p50/p95/p99. Dashboard the manager-only metrics endpoint and JSON events. Proposed alerts include queue age above five minutes for sustained periods, queries above a 750 ms p95, or less than 20% free disk. Separate web latency from search timing. Track CPU throttling, resident memory and database saturation externally.
-* The worker runs one child with a 1.5 CPU and 3,584 MiB ceiling. API, scheduler, PostgreSQL, Redis and Nginx limits are 1,152, 384, 1,024, 320 and 192 MiB. Redis uses 192 MiB internally with volatile LRU. These ceilings total 6,656 MiB. Allow 256 MiB for optional certificate renewal and reserve remaining capacity for the host. Builds and one-shot model provisioning can add memory pressure on updates. Monitor host memory and worker exits, especially for dense scans. The worker recycles children after 50 tasks. Separate slow multilingual work if enough capacity is available. Prefer extra replicas to unconstrained thread pools.
+* The worker runs one child with a 1.5 CPU and 3,584 MiB ceiling. API, scheduler, PostgreSQL, Redis and Nginx limits are 1,152, 384, 1,024, 320 and 192 MiB. Redis uses 192 MiB internally with volatile LRU. These ceilings total 6,656 MiB. Allow 256 MiB for optional certificate renewal and reserve remaining capacity for the host. Builds and one-shot model provisioning can add memory pressure on updates. Monitor host memory and worker exits, especially for dense scans. The worker recycles a child after 300 tasks or after its measured memory crosses 2 GiB at a task boundary. Separate slow multilingual work if enough capacity is available. Prefer extra replicas to unconstrained thread pools.
 * The VM remains a single failure domain. Durable volumes survive container restarts, not loss of the VM disk. Schedule off-host encrypted backups, test restoration, rotate secrets, and monitor the public certificate before real use. Production-scale replication, automatic failover and distributed metrics are proposals.
 
 ## Simultaneous upload design
 
-The [load report](../evaluation/BURST.md) separates the single-VM measurements from the design below. Demand in this table assumes every user begins at once. Each cell gives documents offered and minimum 50-file requests. Larger files require more requests to stay within the body limit.
+The [concurrent API tests](../evaluation/CONCURRENCY.md) use 100 and 1,000 separately authenticated sessions. The earlier [load report](../evaluation/BURST.md) separates the single-VM measurements from the design below. Demand in this table assumes every user begins at once. Each cell gives documents offered and minimum 50-file requests. Larger files require more requests to stay within the body limit.
 
 | Active users | 1 each | 10 each | 100 each |
 |---:|---:|---:|---:|
@@ -130,7 +130,7 @@ The 50-PDF workspace limit still applies. A 100-PDF submission requires at least
 
 ### Where the single VM stops
 
-On this VM, uploads are acknowledged after a PostgreSQL transaction records the original and job. Native text takes the cheap path. Page content determines when mixed or raster processing is necessary. One Celery slot serializes CPU work. The per-firm admission limit of 80 pending documents protects latency for other tenants, but many independent firms can still exhaust overall storage. A request containing 50 new documents needs all 50 free slots at once. An idle firm can therefore accept one such request and throttle the next even with 30 slots free. Return a retryable error and leave unacknowledged files in the tray. Reloading the browser loses unsent files.
+On this VM, uploads are acknowledged after a PostgreSQL transaction records the original and job. Native text takes the cheap path. Page content determines when mixed or raster processing is necessary. One Celery slot serializes CPU work. The per-firm admission limit of 200 pending documents or 960 MiB protects latency for other tenants, but many independent firms can still exhaust overall storage. A request containing 50 new documents needs all 50 free slots at once. A firm with 30 slots free will throttle an atomic 50-file batch. The byte budget can bind first for large scans. Return a retryable error and leave unacknowledged files in the tray. Reloading the browser loses unsent files.
 
 ### Additional infrastructure for a large installation
 

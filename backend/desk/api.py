@@ -1,6 +1,7 @@
 import asyncio
 import os
 import time
+from collections import deque
 from urllib.parse import quote
 from uuid import UUID
 
@@ -33,9 +34,41 @@ router = APIRouter(prefix="/api/v1/firms/{firm_id}/clients/{client_id}")
 
 # Admission runs on the ASGI event loop before multipart parsing. Bound both
 # small-request fan-in and aggregate payloads, leaving room for reads and login.
-app.state.upload_waiters = 0
+WAIT_LIMIT = 192
+app.state.upload_waiters = deque()
+app.state.waiting_bytes = 0
 app.state.upload_count = 0
 app.state.upload_bytes = 0
+
+
+async def reserve_upload(size):
+    state = app.state
+    queue = state.upload_waiters
+    if len(queue) >= WAIT_LIMIT or state.waiting_bytes + size > 96 * 1024 * 1024:
+        return False
+    turn = asyncio.Event()
+    queue.append(turn)
+    state.waiting_bytes += size
+    deadline = time.monotonic() + 3
+    try:
+        while (
+            queue[0] is not turn
+            or state.upload_count >= 6
+            or state.upload_bytes + size > 96 * 1024 * 1024
+        ):
+            turn.clear()
+            try:
+                await asyncio.wait_for(turn.wait(), deadline - time.monotonic())
+            except asyncio.TimeoutError:
+                return False
+        state.upload_count += 1
+        state.upload_bytes += size
+        return True
+    finally:
+        state.waiting_bytes -= size
+        queue.remove(turn)
+        if queue and state.upload_count < 6:
+            queue[0].set()
 
 
 @app.middleware("http")
@@ -50,23 +83,16 @@ async def requests(request, call_next):
     upload = request.method == "POST" and request.url.path.rstrip("/").endswith("/documents/upload")
     if upload:
         size = int(length)
-        # Absorb brief bursts without holding a database connection or a parsed body.
-        app.state.upload_waiters += 1
-        try:
-            while app.state.upload_count >= 6 or app.state.upload_bytes + size > 96 * 1024 * 1024:
-                if app.state.upload_waiters > 24 or time.monotonic() - start >= 0.75:
-                    return JSONResponse({"detail": "Upload slots busy"}, 429, headers={"Retry-After": "3"})
-                await asyncio.sleep(0.025)
-        finally:
-            app.state.upload_waiters -= 1
-        app.state.upload_count += 1
-        app.state.upload_bytes += size
+        if not await reserve_upload(size):
+            return JSONResponse({"detail": "Upload slots busy"}, 429, headers={"Retry-After": "3"})
     try:
         response = await call_next(request)
     finally:
         if upload:
             app.state.upload_count -= 1
             app.state.upload_bytes -= size
+            if app.state.upload_waiters:
+                app.state.upload_waiters[0].set()
     response.headers["Cache-Control"] = "private, no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     log(
@@ -97,7 +123,9 @@ def ready() -> dict[str, str]:
 @router.get("/documents")
 def documents(db: DB, ws: Workspace) -> list[Document]:
     return (
-        db.execute(select(*SUMMARY).where(scoped(d, ws)).order_by(d.c.created_at.desc())).mappings().all()
+        db.execute(select(*SUMMARY).where(scoped(d, ws)).order_by(d.c.created_at.desc()))
+        .mappings()
+        .all()
     )
 
 

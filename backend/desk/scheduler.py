@@ -12,7 +12,7 @@ def tick():
     with engine.connect() as db:
         due = db.scalar(
             text("""SELECT count(*) FROM
-            (SELECT 1 FROM jobs WHERE available <= now() AND (lease IS NULL OR until<=now()) LIMIT 8) pending""")
+            (SELECT 1 FROM jobs WHERE available <= now() AND (lease IS NULL OR until<=now()) LIMIT 24) pending""")
         )
     cache.setex("desk:scheduler", 20, "ok")
     if due:
@@ -29,4 +29,4 @@ if __name__ == "__main__":
             log("scheduler_error", kind=type(error).__name__)
             time.sleep(3)
             continue
-        time.sleep(0.25 if busy else 1)
+        time.sleep(0.15 if busy else 0.5)

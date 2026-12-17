@@ -45,7 +45,7 @@ docker compose run --rm --no-deps -v "${PWD}/UBI_SDE_Dense_Demo_Fixtures:/fixtur
 | Upload | 1–50 files, 12 MiB each, 64 MiB total request |
 | Workspace | 50 unique PDFs plus 50 unique images, including failed files |
 | Extraction | 80 pages, 20 megapixels per standalone image, one million transcript characters |
-| Backpressure | 80 pending documents per firm, one active lease per firm |
+| Backpressure | 200 pending documents or 960 MiB pending per firm, one active lease per firm |
 | Worker | Two local slots, one on the VM. Three attempts per stage, 180 s soft and 200 s hard timeout |
 | Session and answer reuse | 24-hour bearer session, 300-second cache key lifetime |
 
@@ -54,6 +54,8 @@ Admission errors reject the batch. Corrupt, encrypted, repaired, empty or over-l
 ## Integrated verification
 
 Install frontend dependencies with `npm --prefix frontend ci`. Use Docker Desktop with Linux containers, Python 3.11+, Node and Playwright Chromium or set `PLAYWRIGHT_CHANNEL=chrome` for installed Chrome. Keep the fictional fixture pack at the repository root. Run `python integration.py` from that directory. It builds React, runs backend tests and the pack replay, then runs Playwright against a loopback preview of the production bundle with mocks off. Port 14173 must be free. A randomly named Compose test project and its volumes are removed on exit. The normal development environment stays separate.
+
+For [synchronized concurrent uploads](evaluation/CONCURRENCY.md), install PyMuPDF and aiohttp on the host and run `python integration.py --concurrent`. This creates up to 1,000 authenticated HTTP sessions in an isolated local test project.
 
 For [upload latency and capacity checks](evaluation/BURST.md), install PyMuPDF on the host and run `python integration.py --burst` or `python integration.py --scans`. These commands use disposable databases and generate synthetic one-page documents.
 

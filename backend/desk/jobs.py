@@ -20,7 +20,8 @@ celery.conf.update(
     task_acks_late=True,
     task_soft_time_limit=180,
     task_time_limit=200,
-    worker_max_tasks_per_child=50,
+    worker_max_tasks_per_child=300,
+    worker_max_memory_per_child=2 * 1024 * 1024,  # KiB, recycle after a large OCR task
     broker_connection_retry_on_startup=True,
     accept_content=["json"],
 )

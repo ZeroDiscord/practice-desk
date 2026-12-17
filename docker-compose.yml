@@ -12,7 +12,7 @@ x-app: &app
     FIRM_CONCURRENCY: ${FIRM_CONCURRENCY:-1}
     CACHE_SECONDS: ${CACHE_SECONDS:-300}
     OCR_ENGINE: ${OCR_ENGINE:-auto}
-    MAX_PENDING: ${MAX_PENDING:-80}
+    MAX_PENDING: ${MAX_PENDING:-200}
   depends_on:
     migrate:
       condition: service_completed_successfully

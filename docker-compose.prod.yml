@@ -11,7 +11,7 @@ x-env: &env
   REDIS_URL: redis://redis:6379/0
   OCR_ENGINE: ${OCR_ENGINE:-auto}
   FIRM_CONCURRENCY: "1"
-  MAX_PENDING: ${MAX_PENDING:-80}
+  MAX_PENDING: ${MAX_PENDING:-200}
   CACHE_SECONDS: ${CACHE_SECONDS:-300}
 x-app: &app
   <<: *defaults

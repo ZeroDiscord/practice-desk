@@ -301,20 +301,21 @@ def test_new_layout_with_zero_and_credit(desk):
 
 
 def test_upload_pressure_and_release(desk, monkeypatch):
-    from desk.api import app
+    from desk.api import WAIT_LIMIT, app
 
     url = desk.ws + "/documents/upload"
     files = [("files", ("a.pdf", make("Native invoice"), "application/pdf"))]
-    assert app.state.upload_waiters == app.state.upload_count == 0
+    assert not app.state.upload_waiters and app.state.upload_count == 0
     try:
-        app.state.upload_waiters = 24
+        app.state.upload_waiters.extend([None] * WAIT_LIMIT)
         app.state.upload_count = 6
         response = desk.post(url, files=files)
         assert response.status_code == 429 and response.headers["retry-after"] == "3"
         assert desk.get(desk.ws + "/documents").json() == []
-        assert app.state.upload_waiters == 24
+        assert len(app.state.upload_waiters) == WAIT_LIMIT
     finally:
-        app.state.upload_waiters = app.state.upload_count = 0
+        app.state.upload_waiters.clear()
+        app.state.upload_count = 0
     monkeypatch.setenv("MAX_PENDING", "1")
     response = desk.post(url, files=files * 2)
     assert response.status_code == 202
@@ -328,3 +329,41 @@ def test_index_before_next_extraction_in_same_firm(desk):
     finish()
     by_id = {row["id"]: row["status"] for row in desk.get(desk.ws + "/documents").json()}
     assert by_id == {first["id"]: "ready", second["id"]: "queued"}
+
+
+def test_bulk_order_and_byte_capacity(desk, monkeypatch):
+    from desk import ingest
+
+    a, b = make("one"), make("two")
+    url = desk.ws + "/documents/upload"
+    files = [("files", (name, data, "application/pdf")) for name, data in
+             [("a.pdf", a), ("b.pdf", b), ("copy.pdf", a)]]
+    with monkeypatch.context() as limited:
+        limited.setattr(ingest, "admission", lambda db, ws: (200, len(a) + len(b) - 1))
+        assert desk.post(url, files=files).status_code == 429
+    assert desk.get(desk.ws + "/documents").json() == []
+    rows = desk.post(url, files=files).json()
+    assert [r["filename"] for r in rows] == ["a.pdf", "b.pdf", "a.pdf"]
+    assert [r["duplicate"] for r in rows] == [False, False, True]
+    assert rows[0]["id"] == rows[2]["id"] != rows[1]["id"]
+
+
+def test_waiting_upload_cancellation():
+    import asyncio
+
+    from desk.api import app, reserve_upload
+
+    async def check():
+        app.state.upload_count = 6
+        try:
+            task = asyncio.create_task(reserve_upload(1024))
+            await asyncio.sleep(0)
+            assert app.state.waiting_bytes == 1024
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+            assert not app.state.upload_waiters and app.state.waiting_bytes == 0
+        finally:
+            app.state.upload_count = 0
+
+    asyncio.run(check())

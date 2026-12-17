@@ -53,8 +53,8 @@ def prepare(env):
 
 def main():
     os.chdir(ROOT)
-    if sys.argv[1:] not in ([], ["--burst"], ["--scans"]):
-        sys.exit("Usage: python integration.py [--burst | --scans]")
+    if sys.argv[1:] not in ([], ["--burst"], ["--scans"], ["--concurrent"]):
+        sys.exit("Usage: python integration.py [--burst | --scans | --concurrent]")
     load_test = len(sys.argv) > 1
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -65,7 +65,7 @@ def main():
         API_PORT=port,
         POSTGRES_PASSWORD=secrets.token_hex(24),
         DEMO_PASSWORD=secrets.token_hex(24),
-        MAX_PENDING="80" if load_test else "18",
+        MAX_PENDING="200" if load_test else "18",
         DESK_SCANS="1" if "--scans" in sys.argv else "0",
         WORKER_CONCURRENCY="1",
         DESK_LIVE="1",
@@ -89,7 +89,8 @@ def main():
         compose("build", "api")
         compose("up", "-d", "--wait", "api", "worker", "scheduler")
         if load_test:
-            subprocess.run([sys.executable, "evaluation/burst.py"], env=env, check=True)
+            suite = "concurrent_users" if "--concurrent" in sys.argv else "burst"
+            subprocess.run([sys.executable, f"evaluation/{suite}.py"], env=env, check=True)
             return
         compose("run", "--rm", "--no-deps", "-e", "MAX_PENDING=80", "tests")
         compose("run", "--rm", "--no-deps", "seed")

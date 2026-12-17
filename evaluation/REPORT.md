@@ -107,7 +107,7 @@ On the integration branch, the production UI called a real FastAPI service via t
 - 29 backend tests passed. Warnings concerned Starlette TestClient deprecation and a read-only pytest cache directory.
 - The external synthetic pack produced 14 ready documents and the intended failure for the corrupted PDF.
 - 21 Playwright tests passed in 47.8 seconds, including a phone layout and a simultaneous ten-user upload. The latter used ten independently registered accounts assigned to the same workspace. The time from release to HTTP 202 ranged from 127 to 420 ms. Each browser displayed its own file as Ready within 2.58 to 2.88 seconds.
-- A separate test exceeded the 18-slot test backlog with 19 files. The UI retained all 19, retried ten in one smaller request and retained the remaining nine. Production defaults to 80 pending documents per firm.
+- A separate test exceeded the 18-slot test backlog with 19 files. The UI retained all 19, retried ten in one smaller request and retained the remaining nine. The default at the time was 80 pending documents per firm. See [concurrent tests](CONCURRENCY.md) for the updated configuration.
 - The real shipment example returned 14 calendar days on agreement page 13. The test opens the notice while the full answer is expanded because source ordering can change. Ranking now has a deterministic tie break.
 - TypeScript, ESLint, the React build, Ruff on changed Python files and both Compose configurations passed. The live suite uses the browser preview proxy. Nginx, the public network and managed certificates were outside this run.
 
