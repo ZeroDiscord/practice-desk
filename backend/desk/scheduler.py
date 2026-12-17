@@ -18,13 +18,15 @@ def tick():
     if due:
         for _ in range(due - cache.llen("celery")):
             process.apply_async(expires=10, retry=False)
+    return bool(due)
 
 
 if __name__ == "__main__":
     while True:
         try:
-            tick()
+            busy = tick()
         except Exception as error:
             log("scheduler_error", kind=type(error).__name__)
             time.sleep(3)
-        time.sleep(1)
+            continue
+        time.sleep(0.25 if busy else 1)

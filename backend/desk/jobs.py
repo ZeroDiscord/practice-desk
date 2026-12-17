@@ -32,7 +32,7 @@ FROM jobs j JOIN documents d ON d.id=j.document_id JOIN firms f ON f.id=d.firm_i
 WHERE j.available <= now() AND j.lease IS NULL
 AND (SELECT count(*) FROM jobs busy JOIN documents x ON busy.document_id=x.id
      WHERE x.firm_id=f.id AND busy.lease IS NOT NULL) < :cap
-ORDER BY f.last_claim NULLS FIRST, j.available, j.created_at, j.document_id
+ORDER BY f.last_claim NULLS FIRST, (j.stage='indexing') DESC, j.available, j.created_at, j.document_id
 LIMIT 1 FOR UPDATE OF j SKIP LOCKED
 """)
 

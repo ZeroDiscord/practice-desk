@@ -76,6 +76,7 @@ function describeUploadError(error: unknown): string {
     case 409:
       return `${error.message}. This file would exceed the workspace limit.`.replace('..', '.')
     case 429:
+      if (error.message === 'Upload slots busy') return 'Uploads are busy. Retry in a few seconds.'
       return `The practice's processing queue is full. Try again${error.retryAfter ? ` in about ${error.retryAfter} seconds` : ' shortly'}.`
     default:
       return error.message
@@ -298,9 +299,17 @@ export function useUploadQueue(ws: WorkspaceRef, documents: DocumentRecord[] | u
     [addFiles, items],
   )
 
+  const retryFailed = useCallback(() => {
+    // A full request may never fit the remaining backlog. Retry a smaller group.
+    const failed = items.filter((item) => item.status === 'failed').slice(0, 10)
+    if (!failed.length) return
+    setItems((prev) => prev.filter((item) => !failed.includes(item)))
+    void addFiles(failed.map((item) => item.file))
+  }, [addFiles, items])
+
   const cancelBatch = useCallback((batchId: string) => controllers.current.get(batchId)?.abort(), [])
   const dismiss = useCallback((key: string) => setItems((prev) => prev.filter((i) => i.key !== key)), [])
   const clearFinished = useCallback(() => setItems((prev) => prev.filter((i) => i.status === 'uploading')), [])
 
-  return { items, addFiles, retryItem, cancelBatch, dismiss, clearFinished }
+  return { items, addFiles, retryItem, retryFailed, cancelBatch, dismiss, clearFinished }
 }

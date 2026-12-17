@@ -13,6 +13,7 @@ export function UploadTray({
   items,
   documents,
   onRetry,
+  onRetryFailed,
   onDismiss,
   onClear,
   onCancel,
@@ -21,12 +22,14 @@ export function UploadTray({
   items: UploadItem[]
   documents: DocumentRecord[] | undefined
   onRetry: (key: string) => void
+  onRetryFailed: () => void
   onDismiss: (key: string) => void
   onClear: () => void
   onCancel: (batchId: string) => void
 }) {
   if (!items.length) return null
   const byId = new Map((documents ?? []).map((d) => [d.id, d]))
+  const failed = items.filter((item) => item.status === 'failed').length
   const uploading = items.filter((i) => i.status === 'uploading')
 
   return (
@@ -36,6 +39,9 @@ export function UploadTray({
           {uploading.length ? `Uploading ${uploading.length} of ${items.length}` : `Uploads (${items.length})`}
         </p>
         <div className="flex items-center gap-1">
+          {!uploading.length && failed > 1 && (
+            <Button variant="ghost" size="xs" onClick={onRetryFailed}>{failed > 10 ? 'Retry next 10' : 'Retry ' + failed + ' failed'}</Button>
+          )}
           {uploading.length > 0 && (
             <Button variant="ghost" size="xs" onClick={() => onCancel(uploading[0].batchId)}>
               Cancel

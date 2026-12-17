@@ -16,7 +16,7 @@ from .db import passages as p
 from .ingest import lookup, scoped
 from .invoice import GST
 
-VERSION = "extractive-4"
+VERSION = "extractive-5"
 MISSING = "Not found in the indexed documents"
 
 
@@ -42,7 +42,7 @@ def build_index(job, extraction):
         page = extraction["pages"][src["page"] - 1]
         lines = page["lines"]
         i = next(i for i, line in enumerate(lines) if line["anchor"] == src["anchor"])
-        context = "\n".join(l["text"] for l in lines[max(0, i - 2) : i + 2])
+        context = "\n".join(line["text"] for line in lines[max(0, i - 2) : i + 2])
         add(src, src["anchor"], context, field, invoice[field])
     for item in invoice["line_items"]:
         add(item, item["anchor"], item["anchor"], "product", item["description"])
@@ -78,7 +78,7 @@ def build_index(job, extraction):
                     text += " " + nxt["text"]
                     i += 1
             context = "\n".join(
-                dict.fromkeys([header, *[l["text"] for l in lines[max(start - 1, 0) : i + 1]]])
+                dict.fromkeys([header, *[line["text"] for line in lines[max(start - 1, 0) : i + 1]]])
             ).strip()
             rect = [
                 min(x["bbox"][0] for x in lines[start:i]),
@@ -237,7 +237,7 @@ def prose(db, stmt, question):
     rank = func.ts_rank_cd(p.c.terms, query)
     candidates = db.execute(
         stmt.where(p.c.kind == "text", p.c.terms.op("@@")(query))
-        .order_by(rank.desc(), p.c.page)
+        .order_by(rank.desc(), p.c.page, d.c.filename, p.c.passage, p.c.document_id)
         .limit(120)
     ).mappings()
     scored = []

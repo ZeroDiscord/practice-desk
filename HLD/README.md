@@ -114,3 +114,30 @@ At 1 MiB per original, 20,000 daily uploads consume about 19.5 GiB/day or 586 Gi
 * Measure admitted versus completed jobs, oldest pending age, retries, failures per stage and query p50/p95/p99. Dashboard the manager-only metrics endpoint and JSON events. Proposed alerts include queue age above five minutes for sustained periods, queries above a 750 ms p95, or less than 20% free disk. Separate web latency from search timing. Track CPU throttling, resident memory and database saturation externally.
 * The worker runs one child with a 1.5 CPU and 3,584 MiB ceiling. API, scheduler, PostgreSQL, Redis and Nginx limits are 1,152, 384, 1,024, 320 and 192 MiB. Redis uses 192 MiB internally with volatile LRU. These ceilings total 6,656 MiB. Allow 256 MiB for optional certificate renewal and reserve remaining capacity for the host. Builds and one-shot model provisioning can add memory pressure on updates. Monitor host memory and worker exits, especially for dense scans. The worker recycles children after 50 tasks. Separate slow multilingual work if enough capacity is available. Prefer extra replicas to unconstrained thread pools.
 * The VM remains a single failure domain. Durable volumes survive container restarts, not loss of the VM disk. Schedule off-host encrypted backups, test restoration, rotate secrets, and monitor the public certificate before real use. Production-scale replication, automatic failover and distributed metrics are proposals.
+
+## Simultaneous upload design
+
+The [load report](../evaluation/BURST.md) separates the single-VM measurements from the design below. Demand in this table assumes every user begins at once. Each cell gives documents offered and minimum 50-file requests. Larger files require more requests to stay within the body limit.
+
+| Active users | 1 each | 10 each | 100 each |
+|---:|---:|---:|---:|
+| 1 | 1 / 1 | 10 / 1 | 100 / 2 |
+| 10 | 10 / 10 | 100 / 10 | 1,000 / 20 |
+| 100 | 100 / 100 | 1,000 / 100 | 10,000 / 200 |
+| 1,000 | 1,000 / 1,000 | 10,000 / 1,000 | 100,000 / 2,000 |
+
+The 50-PDF workspace limit still applies. A 100-PDF submission requires at least two authorized workspaces with enough room. Never move files across clients automatically. If a single client must hold 100 PDFs, the product quota and UI checks must change together.
+
+### Where the single VM stops
+
+On this VM, uploads are acknowledged after a PostgreSQL transaction records the original and job. Native text takes the cheap path. Page content determines when mixed or raster processing is necessary. One Celery slot serializes CPU work. The per-firm admission limit of 80 pending documents protects latency for other tenants, but many independent firms can still exhaust overall storage. A request containing 50 new documents needs all 50 free slots at once. An idle firm can therefore accept one such request and throttle the next even with 30 slots free. Return a retryable error and leave unacknowledged files in the tray. Reloading the browser loses unsent files.
+
+### Additional infrastructure for a large installation
+
+1. Reserve capacity by authorized firm, client, file count and bytes before transferring content. Enforce global free-space and outstanding-page budgets in addition to tenant limits. Use an expiring, idempotent upload manifest. Give the browser a bounded transfer window and resumable, short-lived write access to private staging objects. Verify checksum, size, format and scope at finalization. Expire abandoned staging data.
+2. Persist a verified object reference and outbox row atomically. Return a per-file receipt after that commit. Retrying an uncertain commit looks up the receipt. Publish work from the outbox and reconcile missing messages. Refresh progress by batch using a stream or conditional polling with jitter. Never poll each of 100,000 files independently.
+3. Queue text extraction, scan recognition and indexing independently. Use page-range tasks for long scans. Preserve page order, coordinates, version, warning crops and source IDs at assembly. Partition by tenant with fair scheduling weighted by predicted page cost. Bound retries and retain the existing lease checks. Publish the complete index version only after all required page results are durable.
+4. Reserve a responsive pool for text and indexing. Scale OCR slots by outstanding CPU-seconds and oldest job age. Stop admitting new reservations before the estimated drain time exceeds the agreed queue budget. Apply retry delays with jitter. Keep authentication, download and search outside the upload budget.
+5. Validate separately with distributed clients and production network limits, including a shared office NAT, slow uploads, worker loss, expired reservations and a single hot firm. Check the count of receipts against ready, failed and pending IDs. Track p99 for acknowledgment, readiness, rejection and concurrent search separately. An increase in rejection rate can make successful request latency look better.
+
+For 100,000 one-page, 1 MiB documents the staging requirement is about 97.7 GiB. In a hypothetical ten-minute window the data path must sustain 167 MiB/s before overhead. With the earlier illustrative 20% scan mix, 4 CPU-seconds per scan and 0.08 per text page, processing requires 86,400 CPU-seconds. At 70% utilization that means at least 206 processing cores for the same window, excluding indexing and recovery. This sizing exercise is independent of the measured Docker Desktop timings. The present 2-vCPU design must queue or reject excess work.

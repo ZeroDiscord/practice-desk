@@ -1,3 +1,4 @@
+import asyncio
 import os
 import time
 from urllib.parse import quote
@@ -24,10 +25,17 @@ app.add_middleware(
     allow_origins=[os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")],
     allow_methods=["GET", "POST"],
     allow_headers=["Authorization", "Content-Type"],
-    expose_headers=["Content-Disposition"],
+    expose_headers=["Content-Disposition", "Retry-After"],
 )
 app.include_router(auth, prefix="/api/v1")
 router = APIRouter(prefix="/api/v1/firms/{firm_id}/clients/{client_id}")
+
+
+# Admission runs on the ASGI event loop before multipart parsing. Bound both
+# small-request fan-in and aggregate payloads, leaving room for reads and login.
+app.state.upload_waiters = 0
+app.state.upload_count = 0
+app.state.upload_bytes = 0
 
 
 @app.middleware("http")
@@ -39,7 +47,26 @@ async def requests(request, call_next):
             return JSONResponse({"detail": "Content-Length required"}, 411)
         if int(length) > 64 * 1024 * 1024:
             return JSONResponse({"detail": "Maximum request size is 64 MiB"}, 413)
-    response = await call_next(request)
+    upload = request.method == "POST" and request.url.path.rstrip("/").endswith("/documents/upload")
+    if upload:
+        size = int(length)
+        # Absorb brief bursts without holding a database connection or a parsed body.
+        app.state.upload_waiters += 1
+        try:
+            while app.state.upload_count >= 6 or app.state.upload_bytes + size > 96 * 1024 * 1024:
+                if app.state.upload_waiters > 24 or time.monotonic() - start >= 0.75:
+                    return JSONResponse({"detail": "Upload slots busy"}, 429, headers={"Retry-After": "3"})
+                await asyncio.sleep(0.025)
+        finally:
+            app.state.upload_waiters -= 1
+        app.state.upload_count += 1
+        app.state.upload_bytes += size
+    try:
+        response = await call_next(request)
+    finally:
+        if upload:
+            app.state.upload_count -= 1
+            app.state.upload_bytes -= size
     response.headers["Cache-Control"] = "private, no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     log(

@@ -51,6 +51,12 @@ docker compose run --rm --no-deps -v "${PWD}/UBI_SDE_Dense_Demo_Fixtures:/fixtur
 
 Admission errors reject the batch. Corrupt, encrypted, repaired, empty or over-limit content that passes signature validation fails independently in a worker. The SHA-256 constraint is scoped by firm and client. Exact repeats return the same ID even after failure. Use explicit retry for the same bytes or upload corrected bytes. A worker crash leaves a recoverable lease. Database publication is atomic. Redis loss may delay new work and discard cache hits. Originals, history and pending work remain on the PostgreSQL volume.
 
+## Integrated verification
+
+Install frontend dependencies with `npm --prefix frontend ci`. Use Docker Desktop with Linux containers, Python 3.11+, Node and Playwright Chromium or set `PLAYWRIGHT_CHANNEL=chrome` for installed Chrome. Keep the fictional fixture pack at the repository root. Run `python integration.py` from that directory. It builds React, runs backend tests and the pack replay, then runs Playwright against a loopback preview of the production bundle with mocks off. Port 14173 must be free. A randomly named Compose test project and its volumes are removed on exit. The normal development environment stays separate.
+
+For [upload latency and capacity checks](evaluation/BURST.md), install PyMuPDF on the host and run `python integration.py --burst` or `python integration.py --scans`. These commands use disposable databases and generate synthetic one-page documents.
+
 ## Verify and operate
 
 ```bash
@@ -74,4 +80,4 @@ An optional [Gemini reranking prompt](evaluation/GEMINI_PROMPT.md) is provided f
 
 Python, FastAPI, Pydantic, SQLAlchemy Core, Alembic, PostgreSQL full-text search, psycopg, Redis and Celery form the application. PyMuPDF provides text and page geometry, with custom baseline and gutter grouping for tables. OpenCV, Pillow, Tesseract and optional EasyOCR with CPU PyTorch handle images. Decimal arithmetic preserves reported values. Search is extractive and uses local ranking rules. No remote language model, hosted OCR, vector store or per-request external API is used. Docker Compose and Nginx serve the application. Certbot contacts the certificate authority only when enabled. GitHub Actions, pytest, HTTPX and Locust support verification.
 
-OpenAI Codex assisted implementation, documentation and local evaluation. The supplied assignment PDF and fictional fixtures informed test expectations. The frontend is a separate workstream. The application contains no Codex or Claude inference dependency. Review the licenses of the pinned libraries, OCR models and packaged fonts before distribution.
+OpenAI Codex assisted implementation, documentation and local evaluation. The supplied assignment PDF and fictional fixtures informed test expectations. The integration branch includes the React frontend. The application contains no Codex or Claude inference dependency. Review the licenses of the pinned libraries, OCR models and packaged fonts before distribution.

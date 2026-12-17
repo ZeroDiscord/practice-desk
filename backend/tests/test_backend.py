@@ -298,3 +298,33 @@ def test_new_layout_with_zero_and_credit(desk):
     assert doc["invoice"]["line_items"][2]["amount"] == "0"
     assert doc["invoice"]["vendor"] == "South Paper"
     assert doc["invoice"]["date"] is None
+
+
+def test_upload_pressure_and_release(desk, monkeypatch):
+    from desk.api import app
+
+    url = desk.ws + "/documents/upload"
+    files = [("files", ("a.pdf", make("Native invoice"), "application/pdf"))]
+    assert app.state.upload_waiters == app.state.upload_count == 0
+    try:
+        app.state.upload_waiters = 24
+        app.state.upload_count = 6
+        response = desk.post(url, files=files)
+        assert response.status_code == 429 and response.headers["retry-after"] == "3"
+        assert desk.get(desk.ws + "/documents").json() == []
+        assert app.state.upload_waiters == 24
+    finally:
+        app.state.upload_waiters = app.state.upload_count = 0
+    monkeypatch.setenv("MAX_PENDING", "1")
+    response = desk.post(url, files=files * 2)
+    assert response.status_code == 202
+    assert [item["duplicate"] for item in response.json()] == [False, True]
+    assert app.state.upload_count == app.state.upload_bytes == 0
+
+
+def test_index_before_next_extraction_in_same_firm(desk):
+    first = send(desk, make("Invoice one"))
+    second = send(desk, make("Invoice two"))
+    finish()
+    by_id = {row["id"]: row["status"] for row in desk.get(desk.ws + "/documents").json()}
+    assert by_id == {first["id"]: "ready", second["id"]: "queued"}

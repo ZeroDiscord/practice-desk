@@ -58,22 +58,35 @@ def enqueue(db, ws, uploads):
             select(d.c.media_type, func.count()).where(scoped(d, ws)).group_by(d.c.media_type)
         ).all()
     )
-    result = []
-    for name, mime, data, sha in batch:
-        found = (
-            db.execute(select(*SUMMARY).where(scoped(d, ws), d.c.content_hash == sha)).mappings().first()
-        )
-        if found:
-            result.append({**found, "duplicate": True})
+    known = {
+        row["content_hash"]: row
+        for row in db.execute(
+            select(*SUMMARY, d.c.content_hash).where(
+                scoped(d, ws), d.c.content_hash.in_([entry[3] for entry in batch])
+            )
+        ).mappings()
+    }
+    # Validate the whole request before writing any blobs, including duplicate
+    # hashes within this request. A rejected batch must cost no partial inserts.
+    seen = set(known)
+    for _, mime, _, sha in batch:
+        if sha in seen:
             continue
+        seen.add(sha)
         if free <= 0:
             raise HTTPException(429, "Firm backlog full. Retry later", headers={"Retry-After": "15"})
+        free -= 1
         totals[mime] = totals.get(mime, 0) + 1
         if (
             totals.get("application/pdf", 0) > 50
             or sum(totals.values()) - totals.get("application/pdf", 0) > 50
         ):
             raise HTTPException(409, "Each workspace permits 50 PDFs plus 50 images")
+    result = []
+    for name, mime, data, sha in batch:
+        if sha in known:
+            result.append({**known[sha], "duplicate": True})
+            continue
         row = (
             db.execute(
                 d.insert()
@@ -91,8 +104,8 @@ def enqueue(db, ws, uploads):
             .one()
         )
         db.execute(jobs.insert().values(document_id=row["id"]))
+        known[sha] = row
         result.append(row)
-        free -= 1
     return result
 
 

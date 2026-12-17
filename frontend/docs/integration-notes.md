@@ -6,7 +6,7 @@ The frontend targets the root `openapi.json` contract with bearer authentication
 
 The standalone production bundle always uses same-origin `/api/v1`. Only development respects `VITE_API_BASE_URL`. The web server must preserve this prefix when proxying requests and serve `index.html` on client-side route reloads.
 
-This handoff tests the UI with simulated data. The two branch tips have not been combined or exercised together. Before release, check sign-in, role isolation, mixed uploads, OCR progress, retries, document previews, history and citation links through the production proxy. Confirm the upload and answer assumptions below. The UI has no Gemini client or provider credentials.
+Run `python integration.py` from the repository root for the integrated suite. It uses a production React build with mocks disabled, a loopback preview proxy, real FastAPI, PostgreSQL, Redis, scheduler and one Celery slot. It blocks service workers. Production TLS, Nginx throttling and VM performance require separate verification. The UI has no Gemini client or provider credentials.
 
 Long prose answers can be expanded at a sentence boundary. Extractive answers show two statements initially. Copy always takes the complete answer. Source disagreement stays visible, and the passage comparison and surrounding context open on request. These controls affect presentation only.
 
@@ -107,6 +107,4 @@ The backend allows `FRONTEND_ORIGIN` (default `http://localhost:5173`). Running 
 
 1. Can the API return an explicit answer type (`answered | conflict | not_found`) so the UI does not have to infer it?
 2. Can `Document` include `media_type` and `size`, and `Client` a document count?
-3. Are upload requests atomic (nothing stored when one file is rejected)? The client assumes so.
-4. Does the job endpoint keep a row for ready documents? The UI only asks while a document is not ready.
-5. Would a `document_type` (invoice, credit note, certificate, agreement) be available on the extraction?
+3. Would a `document_type` (invoice, credit note, certificate, agreement) be available on the extraction?

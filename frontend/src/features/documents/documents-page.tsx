@@ -236,6 +236,7 @@ export function DocumentsPage() {
             items={upload.items}
             documents={documents.data}
             onRetry={upload.retryItem}
+            onRetryFailed={upload.retryFailed}
             onDismiss={upload.dismiss}
             onClear={upload.clearFinished}
             onCancel={upload.cancelBatch}

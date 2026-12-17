@@ -40,7 +40,7 @@ export function SignInPage() {
       navigate(from && from !== '/sign-in' ? from : '/', { replace: true })
     } catch (error) {
       setFormError(
-        error instanceof ApiError && error.status === 401
+        error instanceof ApiError && (error.status === 401 || error.status === 422)
           ? 'Incorrect email or password.'
           : error instanceof Error
             ? error.message

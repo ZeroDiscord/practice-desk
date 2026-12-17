@@ -46,7 +46,9 @@ npm run lint
 npm run build
 ```
 
-Browser tests (Playwright) start the mock dev server themselves, or reuse one already on port 5173:
+Run `python integration.py` from the repository root for the live Playwright suite. It builds the frontend and uses a disposable real backend with service workers blocked.
+
+The standalone browser tests (Playwright) start the mock dev server themselves, or reuse one already on port 5173:
 
 ```powershell
 npm run test:e2e
