@@ -58,3 +58,41 @@ export function viewerSearch(citation: Citation): string {
   else if (citation.passage) params.set('anchor', citation.passage.slice(0, 240))
   return `?${params.toString()}`
 }
+
+export interface SourcedLine {
+  text: string
+  filename: string
+  page: number
+  /** Index of the matching citation, or null when none matches. */
+  index: number | null
+}
+
+const SOURCED_LINE = /^(.+?\.(?:pdf|png|jpe?g)) \(p\. (\d+)\) [—–-] (.+)$/i
+
+/**
+ * The API answers multi-document questions extractively, one line per
+ * source: `filename (p. N) — passage`. Splits such an answer into its lines
+ * and links each to its citation. Returns null for any other answer shape.
+ */
+export function splitSourcedAnswer(answer: string, citations: Citation[]): SourcedLine[] | null {
+  const lines = answer
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+  if (lines.length < 2) return null
+  const used = new Set<number>()
+  const result: SourcedLine[] = []
+  for (const line of lines) {
+    const match = SOURCED_LINE.exec(line)
+    if (!match) return null
+    const [, filename, page, text] = match
+    const pageNumber = Number(page)
+    let index = citations.findIndex(
+      (c, i) => !used.has(i) && c.filename === filename && c.page === pageNumber,
+    )
+    if (index < 0) index = citations.findIndex((c) => c.filename === filename && c.page === pageNumber)
+    if (index >= 0) used.add(index)
+    result.push({ text, filename, page: pageNumber, index: index >= 0 ? index : null })
+  }
+  return result
+}

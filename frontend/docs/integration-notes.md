@@ -2,7 +2,15 @@
 
 The frontend targets the API described by the backend's `openapi.json` (repository root) at `/api/v1`, with bearer auth and snake_case JSON. All of it goes through `src/api/adapter.ts`; this page lists what the adapter assumes and what is still open.
 
-> **Status.** The mock API now emits the same wire shapes as `openapi.json`, and the adapter was checked against the backend source (read only). **The UI has not been run against the live backend in this branch.** Everything verified by the browser tests ran against the mock.
+> **Status.** The UI was run against the live backend (local Docker stack from `python start.py`, mocks off) and these flows worked:
+>
+> - **Accounts and practices:** sign up, create a practice and a client, sign out (the token is revoked on the server).
+> - **Uploads:** a real batch of PDF, PNG and corrupt files, with the browser reporting no file type. The duplicate was detected, the list polled to Ready, the corrupt file failed in extraction, and Retry returned 202.
+> - **Viewer:** fields, parties, 30 line items, the backend reconciliation check, and highlights on page 2. OCR transcription with recovery notes, real warning crops, and JSON export.
+> - **Chat:** an answer with citations and evidence highlight, a not-found answer, seeded history, and the sources-differ state.
+> - **Access:** role-aware navigation for an accountant, and a cross-practice link blocked.
+>
+> The automated browser tests still run against the mock, which emits the same wire shapes as `openapi.json`.
 
 ## Endpoint map
 
@@ -39,7 +47,8 @@ The frontend targets the API described by the backend's `openapi.json` (reposito
 | Obscured lines | `obscured: true` is displayed as "Obscured · excluded from fields and search". The text stays in the transcription. | `toRegion` |
 | OCR details | `engine`, `preprocessing`, `recovery_attempts` and `original_ocr` produce a note such as "Recovered after 1 retry (digit crop). First read as …". | `OcrNote` |
 | Warnings | `{message, page, bbox, anchor, crop?}`. There is no severity or code, so all are shown as warnings. The crop is rendered only for `data:image/(png|jpeg|webp);base64` URLs. | `toWarning` |
-| Answer type | The contract has no field for it. An answer is **not found** when it has no citations or matches the backend's "Not found in the indexed documents" wording. It is a **conflict** when citations span more than one document and the answer uses contrast language. Otherwise it is **answered**. This is a heuristic; an explicit `answer_type` field would be better. | `classifyAnswer` |
+| Answer type | The contract has no field for it. An answer is **not found** when it has no citations or matches the backend's "Not found in the indexed documents" wording. It is a **conflict** when citations span more than one document and the answer uses contrast or precedence wording (the live API writes, for example, "This specific rule overrides …" or "It does not change … the deadline"). Otherwise it is **answered**. This is a heuristic; an explicit `answer_type` field would be better. | `classifyAnswer` |
+| Multi-source answers | The API answers extractively. When passages come from more than one document, each line reads `filename (p. N) — passage`; the UI lists these lines, and each opens its own citation. Any other answer is shown as plain text. | `splitSourcedAnswer` |
 | Client columns | The API reports neither document counts nor creation dates for clients, so those columns are hidden unless the API sends them. | `ClientsPage` |
 | Document type | Not sent. Viewer headings fall back to "Invoice" or "Identified fields". | `ExtractionPanel` |
 | Media type | Not on `Document`. The viewer uses the file response's `Content-Type`; quota pre-checks count `.pdf` filenames as PDFs. | `DocumentCanvas`, `useUploadQueue` |

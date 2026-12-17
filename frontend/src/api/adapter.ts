@@ -496,7 +496,13 @@ function toCitation(value: unknown): Citation {
 
 const NOT_FOUND_PATTERN =
   /not found in the indexed documents|insufficient evidence|no (supporting )?evidence|could not (be )?(found|determined)|cannot be determined|do(es)? not (establish|state|mention|specify)/i
-const CONFLICT_PATTERN = /conflict|differ|inconsistent|contradict|amend|supersed|whereas|however/i
+/**
+ * Contrast or precedence wording. The API's extractive answers mark it with
+ * passages such as "This specific rule overrides ..." or "It does not change
+ * ... the deadline".
+ */
+const CONFLICT_PATTERN =
+  /conflict|differ|inconsistent|contradict|amend|supersed|overrid|prevail|whereas|however|does not (change|alter|amend|replace)/i
 
 /** The contract has no answer-type field; the kind is derived conservatively. */
 export function classifyAnswer(answer: string, citations: Citation[]): AnswerKind {

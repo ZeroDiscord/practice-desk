@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatRelative, pluralize } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { groupByDocument, type ActiveCitation } from './citations'
+import { groupByDocument, splitSourcedAnswer, type ActiveCitation, type SourcedLine } from './citations'
 
 type OpenCitation = (turnId: string, index: number) => void
 
@@ -150,6 +150,60 @@ function ConflictSources({
   )
 }
 
+/** An extractive answer with one line per source: each statement keeps its document and opens its citation. */
+function SourcedAnswer({
+  turnId,
+  lines,
+  active,
+  onOpen,
+}: {
+  turnId: string
+  lines: SourcedLine[]
+  active: ActiveCitation | null
+  onOpen: OpenCitation
+}) {
+  return (
+    <ol className="grid gap-2" data-testid="answer-text" data-layout="sourced">
+      {lines.map((line, i) => {
+        const index = line.index
+        const isActive = index !== null && active?.turnId === turnId && active.index === index
+        const label = (
+          <>
+            <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground">
+              {index !== null && <CitationNumber n={index + 1} active={isActive} />}
+              <span className="min-w-0 truncate" title={line.filename}>
+                {line.filename}
+              </span>
+              <span className="shrink-0">p. {line.page}</span>
+            </span>
+            <span className="mt-0.5 block text-[14px] leading-6 break-words text-foreground">{line.text}</span>
+          </>
+        )
+        return (
+          <li key={i} className="min-w-0">
+            {index === null ? (
+              <div className="border-l-2 border-border py-0.5 pl-3">{label}</div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onOpen(turnId, index)}
+                aria-pressed={isActive}
+                aria-label={`${line.text} (source ${index + 1}: ${line.filename}, page ${line.page})`}
+                className={cn(
+                  'block w-full cursor-pointer rounded-r-md border-l-2 border-border py-0.5 pr-2 pl-3 text-left transition-[background-color,border-color] duration-150 ease-snappy hover:border-border-strong hover:bg-accent/40 focus-visible:bg-accent/50 focus-visible:outline-none',
+                  isActive && 'border-primary bg-info-soft/60 hover:border-primary hover:bg-info-soft/60',
+                )}
+              >
+                {label}
+              </button>
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
 function CopyAnswer({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
   return (
@@ -192,6 +246,11 @@ export function TurnView({
 }) {
   const { response } = turn
   const documentCount = new Set(response.citations.map((c) => c.document_id)).size
+  const sourced = response.kind === 'not_found' ? null : splitSourcedAnswer(response.answer, response.citations)
+  // Each line already names and opens its source; repeat the list only for citations the lines do not cover.
+  const coveredBySourced =
+    sourced !== null &&
+    response.citations.every((_, i) => sourced.some((line) => line.index === i))
 
   return (
     <article className="@container py-6" data-testid="chat-turn" data-kind={response.kind} aria-label={turn.question}>
@@ -264,16 +323,20 @@ export function TurnView({
                 <div className="min-w-0">
                   <p className="text-[13px] font-medium">Sources differ</p>
                   <p className="text-[12px] text-muted-foreground">
-                    {documentCount} documents say different things. The answer explains which one applies; compare the
-                    passages before relying on it.
+                    {documentCount} documents address this differently. Compare the cited passages before relying on
+                    the answer.
                   </p>
                 </div>
               </div>
             )}
-            <p className="text-[14px] leading-6 break-words whitespace-pre-wrap" data-testid="answer-text">
-              {response.answer}
-            </p>
-            {response.citations.length > 0 && (
+            {sourced ? (
+              <SourcedAnswer turnId={turn.id} lines={sourced} active={active} onOpen={onOpen} />
+            ) : (
+              <p className="text-[14px] leading-6 break-words whitespace-pre-wrap" data-testid="answer-text">
+                {response.answer}
+              </p>
+            )}
+            {response.citations.length > 0 && !coveredBySourced && (
               <div className="mt-4">
                 <p className="mb-1.5 text-[12px] font-medium text-muted-foreground">
                   {response.kind === 'conflict' ? 'Compare sources' : 'Sources'}
