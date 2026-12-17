@@ -1,5 +1,6 @@
 **
 !frontend/
+frontend/*
 !frontend/package*.json
 !frontend/tsconfig*.json
 !frontend/vite.config.*
@@ -9,5 +10,6 @@
 !frontend/public/
 !frontend/public/**
 !infra/
+infra/*
 !infra/production.conf
 !infra/40-tls.sh

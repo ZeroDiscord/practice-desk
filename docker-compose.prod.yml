@@ -24,6 +24,8 @@ services:
   db:
     <<: *defaults
     image: postgres:16-alpine
+    mem_limit: 1024m
+    command: [postgres, -c, shared_buffers=128MB, -c, max_connections=60]
     environment:
       POSTGRES_USER: desk
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
@@ -36,6 +38,7 @@ services:
   redis:
     <<: *defaults
     image: redis:7-alpine
+    mem_limit: 320m
     command: [redis-server, --maxmemory, 192mb, --maxmemory-policy, volatile-lru, --save, ""]
     healthcheck:
       test: [CMD, redis-cli, ping]
@@ -52,7 +55,7 @@ services:
       <<: *env
       APP_SECRET: ${APP_SECRET:?}
       FRONTEND_ORIGIN: https://${PUBLIC_HOSTNAME:-localhost}
-    mem_limit: 1600m
+    mem_limit: 1152m
     healthcheck:
       test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/readyz')"]
       interval: 10s
@@ -62,7 +65,7 @@ services:
     <<: *app
     command: [celery, -A, desk.jobs:celery, worker, -c, "1", -l, WARNING, --without-mingle, --without-gossip]
     volumes: [models:/home/desk/models]
-    mem_limit: 5g
+    mem_limit: 3584m
     cpus: 1.5
     stop_grace_period: 210s
     healthcheck:
@@ -73,7 +76,7 @@ services:
   scheduler:
     <<: *app
     command: [python, -m, desk.scheduler]
-    mem_limit: 512m
+    mem_limit: 384m
     healthcheck:
       test: [CMD, python, -c, "from desk.db import cache; assert cache.get('desk:scheduler')"]
       interval: 10s
@@ -89,6 +92,7 @@ services:
     volumes: [models:/home/desk/models]
   web:
     <<: *defaults
+    mem_limit: 192m
     build:
       context: .
       dockerfile: infra/Dockerfile
@@ -107,6 +111,7 @@ services:
     <<: *defaults
     profiles: [tls]
     image: certbot/certbot:latest
+    mem_limit: 256m
     volumes: [certs:/etc/letsencrypt, challenge:/var/www/acme]
     entrypoint: ["/bin/sh","-c","while :; do certbot renew --webroot -w /var/www/acme --quiet; sleep 12h; done"]
 volumes:

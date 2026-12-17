@@ -1,11 +1,11 @@
 # Standalone Linux deployment
 
-The production target is one authorized Ubuntu VM with persistent storage. The target budget is 2 OCPUs and 12 GB RAM, with no GPU. A native ARM64 Oracle VM is the primary target. The same configuration supports Linux x86_64. No VM, account, public endpoint or certificate was provisioned during development.
+The primary target is one Google Cloud Compute Engine VM running Ubuntu 24.04 LTS on x86_64 with 2 vCPUs, 8 GB RAM and a persistent disk. CPU inference needs no GPU. Windows with Docker Desktop is the development environment. No VM, account, public endpoint or certificate was provisioned during development.
 
 ## Prepare the VM
 
-1. Use an existing authorized VM or obtain one through your cloud administrator. Confirm free capacity, block storage and network allowances before launch. Nothing in this repository calls a cloud provisioning API. Use a fresh Ubuntu 24.04 LTS image with SSH key access, sudo and at least 30 GiB free for builds, models and the initial demo. Keep Docker's data root on persistent storage. Retain the disk if replacing the instance.
-2. Allow inbound TCP 80 and 443 in both the cloud network rules and host firewall. Restrict SSH to your administration network. Keep PostgreSQL, Redis and port 8000 private. Allow outbound DNS and HTTPS for package, model and certificate downloads. Check the [Docker host firewall guidance](https://docs.docker.com/engine/install/ubuntu/#firewall-limitations) before exposing ports.
+1. Use an authorized Google Cloud project and a Compute Engine instance matching the target above. Check compute, disk, public address and network costs before launch. Keep the persistent disk attached across updates. Nothing in this repository calls a cloud provisioning API. Use a fresh Ubuntu 24.04 LTS image with SSH key access, sudo and at least 30 GiB free for builds, models and the initial demo. Keep Docker's data root on persistent storage. Retain the disk if replacing the instance.
+2. Scope the VPC firewall rule to the instance network tag. Allow inbound TCP 80 and 443 in both the cloud network rules and host firewall. Restrict SSH to your administration network. Keep PostgreSQL, Redis and port 8000 private. Allow outbound DNS and HTTPS for package, model and certificate downloads. Check the [Docker host firewall guidance](https://docs.docker.com/engine/install/ubuntu/#firewall-limitations) before exposing ports.
 3. Check out the reviewed release on the VM, including the independently maintained React source, package lockfile and backend. There is no runtime connection to the workstation. The script checks for React sources and runs the production typecheck and build before bringing up the app.
 4. Recommended for public logins, point a DNS A record at the public IP. If an AAAA record exists it must also serve the challenge. Set PUBLIC_HOSTNAME to the DNS name alone and ACME_EMAIL to an operator address. The [ACME HTTP-01 challenge](https://letsencrypt.org/docs/challenge-types/#http-01-challenge) needs port 80. Without DNS use PUBLIC_IP for an HTTP reachability check only. Avoid transmitting credentials over public plaintext HTTP.
 
@@ -24,6 +24,10 @@ PUBLIC_HOSTNAME=desk.example.org ACME_EMAIL=ops@example.org bash deploy.sh
 The script stores settings on the VM. It generates missing application, PostgreSQL and demo secrets from the OS random source, preserves existing values, serializes deployments with flock, verifies Compose, builds web and API, starts storage, applies Alembic and seeds eight demo users. For a fresh Ubuntu or Debian host, Docker packages are installed through the signed [Docker apt repository](https://docs.docker.com/engine/install/ubuntu/). Existing working Docker installations are reused. On hosts with a conflicting container runtime, reconcile packages before deployment. The script does not remove existing packages.
 
 The web container runs Nginx and serves the compiled bundle with relative `/api/v1` URLs. One Celery child processes work. Containers restart automatically. Rotated logs are capped at three 10 MB files per service. A 64 MiB request cap, 12 MiB per-file cap and bounded proxy timeouts apply. Nginx limits login and registration by IP to 10 per minute plus burst allowance, other API requests to 15 per second plus a burst of 50. Adjust for shared office networks if necessary.
+
+## Memory and storage
+
+The [capacity plan](HLD/README.md) budgets 6,656 MiB in service limits plus 256 MiB for optional renewal. Installations and image builds are additional transient work. The script builds the web and backend images sequentially. Check free disk and memory before updates. On a constrained VM set MULTILINGUAL=0 and OCR_ENGINE=tesseract in .env.prod to skip PyTorch while keeping English and Hindi OCR. Monitor the worker for memory-limit restarts. Keep the database and model volumes on the persistent disk and back up before replacing the VM.
 
 ## First start and verification
 
@@ -61,7 +65,7 @@ bash remote-deploy.sh ubuntu@desk.example.org /srv/practice-desk
 
 ## Architecture compatibility checks
 
-The Python 3.11 image resolves native wheels on Linux x86_64 and aarch64. CPU PyTorch and torchvision use architecture-specific requirements and the [PyTorch CPU wheel index](https://download.pytorch.org/whl/cpu/). The ARM resolution uses torchvision 0.23.0 without the x86-only local version suffix. No emulation, embeddings or external model service is required. To repeat the resolver check from a machine with uv, run the command below. It verifies binary availability, not target execution.
+The x86_64 Python 3.11 image runs CPU wheels natively. The optional ARM64 dependency check is retained for portability. CPU PyTorch and torchvision use architecture-specific requirements and the [PyTorch CPU wheel index](https://download.pytorch.org/whl/cpu/). The ARM resolution uses torchvision 0.23.0 without the x86-only local version suffix. No emulation, embeddings or external model service is required. To repeat the resolver check from a machine with uv, run the command below. It verifies binary availability, not target execution.
 
 ```bash
 uv pip compile backend/requirements.txt backend/ocr-requirements.txt \

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run on the destination VM. Keep deployment credentials in a host-only file.
+# Target Google Compute Engine, Ubuntu 24.04 x86_64, 2 vCPUs and 8 GB RAM. Keep deployment credentials in a host-only file.
 set -Eeuo pipefail
 cd "$(dirname "$0")"
 umask 077
@@ -8,6 +8,9 @@ trap 'echo "Deployment failed near line $LINENO. Public availability has not bee
 . /etc/os-release
 arch=$(uname -m)
 echo "Deploying on $PRETTY_NAME ($arch)"
+if [[ $ID != ubuntu || $VERSION_ID != 24.04 || $arch != x86_64 ]]; then
+  echo "This host differs from the Google Compute Engine Ubuntu 24.04 x86_64 target." >&2
+fi
 case $arch in x86_64|aarch64|arm64) ;; *) echo "Unsupported processor"; exit 1;; esac
 [[ -f frontend/package-lock.json && -f frontend/index.html ]] || { echo "This checkout needs the React app in frontend/."; exit 1; }
 exec 9>.deploy.lock
@@ -67,8 +70,9 @@ fi
 compose up -d --wait --wait-timeout 150 db redis
 admin() { compose run --rm --no-deps -T admin "$@"; }
 admin alembic upgrade head
+admin alembic check
 admin python -m desk.seed
-if ! admin python -m desk.models; then
+if ! admin timeout 1200 python -m desk.models; then
   echo "WARNING: EasyOCR provisioning failed. Checking offline fallback." >&2
   admin python -c "import subprocess; langs=subprocess.check_output(['tesseract','--list-langs']).split(); assert b'eng' in langs and b'hin' in langs"
 fi

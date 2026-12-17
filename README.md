@@ -6,7 +6,7 @@ A self-service accounting workspace for private document intake, inspectable ext
 
 ## Run locally
 
-Use Python 3.11+ on the host for the launcher and Docker Engine with the Compose plugin. Allow at least two CPU cores, roughly 6 GiB of Docker memory and space for images, model weights and uploaded files. No GPU, inference credentials or paid services are needed. The first build needs network access to package repositories.
+Windows development uses Docker Desktop in Linux container mode. Use Python 3.11+ on the host for the launcher and Docker Engine with the Compose plugin. Allow at least two CPU cores, roughly 6 GiB of Docker memory and space for images, model weights and uploaded files. No GPU, inference credentials or paid services are needed. The first build needs network access to package repositories.
 
 ```bash
 python start.py
@@ -66,7 +66,9 @@ docker compose --profile scale down
 
 Tests run in a temporary PostgreSQL schema. Pack-specific checks skip when the files are unavailable. The comparison requires the pack and pretrained weights. The smoke test adds one stable synthetic invoice in OCR and Recovery. The scale profile exposes [Nginx on port 8080](http://localhost:8080/readyz). Inspect X-Upstream for routing. Compose down without volume removal preserves the database and model cache. Worker replicas can also be increased with `docker compose up -d --no-build --scale worker=2`.
 
-The production command on an authorized Ubuntu VM is `bash deploy.sh`. It uses [one production Compose file](docker-compose.prod.yml), a React release build, Nginx and optional automated TLS. The full checkout needs the separately developed frontend. See [deployment instructions](DEPLOYMENT.md) for networking, model provisioning, updates, backups and verification. No cloud demo URL is claimed.
+The production command on an authorized Google Compute Engine VM running Ubuntu 24.04 x86_64 with 2 vCPUs and 8 GB RAM is `bash deploy.sh`. It uses [one production Compose file](docker-compose.prod.yml), a React release build, Nginx and optional automated TLS. The full checkout needs the separately developed frontend. See [deployment instructions](DEPLOYMENT.md) for networking, model provisioning, updates, backups and verification. No cloud demo URL is claimed.
+
+An optional [Gemini reranking prompt](evaluation/GEMINI_PROMPT.md) is provided for offline review. There is no API call, SDK, API key or model deployment associated with it.
 
 ## Tool and API disclosure
 
