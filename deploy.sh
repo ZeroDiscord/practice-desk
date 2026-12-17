@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Target Google Compute Engine, Ubuntu 24.04 x86_64, 2 vCPUs and 8 GB RAM. Keep deployment credentials in a host-only file.
+# Target Amazon EC2, Ubuntu 24.04 x86_64, 2 vCPUs and 8 GB RAM. Keep deployment credentials in a host-only file.
 set -Eeuo pipefail
 cd "$(dirname "$0")"
 umask 077
@@ -9,7 +9,7 @@ trap 'echo "Deployment failed near line $LINENO. Public availability has not bee
 arch=$(uname -m)
 echo "Deploying on $PRETTY_NAME ($arch)"
 if [[ $ID != ubuntu || $VERSION_ID != 24.04 || $arch != x86_64 ]]; then
-  echo "This host differs from the Google Compute Engine Ubuntu 24.04 x86_64 target." >&2
+  echo "This host differs from the Amazon EC2 Ubuntu 24.04 x86_64 target." >&2
 fi
 case $arch in x86_64|aarch64|arm64) ;; *) echo "Unsupported processor"; exit 1;; esac
 [[ -f frontend/package-lock.json && -f frontend/index.html ]] || { echo "This checkout needs the React app in frontend/."; exit 1; }

@@ -2,7 +2,7 @@
 
 The executable interfaces are [OpenAPI](../openapi.json), the [initial migration](../backend/migrations/versions/a4b670c4c697_practice_desk.py) and [Pydantic schemas](../backend/desk/schemas.py). The SQLAlchemy Core schema lives in [db.py](../backend/desk/db.py). Times use PostgreSQL time zones. UUIDs are public identifiers. Possessing an ID conveys no authority.
 
-## Process boundaries on Compute Engine
+## Process boundaries on Amazon EC2
 
 On the Ubuntu 24.04 x86_64 target, Docker Compose runs one Celery child with a 3,584 MiB container limit. PostgreSQL has a 60-connection ceiling. Each Python process that uses SQLAlchemy can open up to five pooled connections plus three overflow connections. The API, scheduler and active worker child normally need at most 24 in total. The processing function releases its connection before CPU work. A memory-limit kill leaves the lease available for timed recovery. Deployment runs migrations and checks for schema drift before the idempotent seed. The model provisioning command has a 20-minute timeout. A failure checks both Tesseract languages before continuing.
 

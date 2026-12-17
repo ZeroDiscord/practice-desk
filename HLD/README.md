@@ -17,12 +17,12 @@ flowchart LR
 
 ## Implemented deployment target
 
-One Google Compute Engine VM with Ubuntu 24.04 x86_64 and a persistent disk runs the production Compose project. Nginx serves a compiled React build supplied by the frontend workstream and proxies same-origin API requests. Only Nginx publishes ports. Certbot runs when a hostname is configured. The operator runs setup as short-lived containers. No persistent dependency on a development machine or inference service exists.
+One Amazon EC2 instance with Ubuntu 24.04 x86_64 and a persistent disk runs the production Compose project. Nginx serves a compiled React build supplied by the frontend workstream and proxies same-origin API requests. Only Nginx publishes ports. Certbot runs when a hostname is configured. The operator runs setup as short-lived containers. No persistent dependency on a development machine or inference service exists.
 
 ```mermaid
 flowchart TB
     Browser -->|80 or 443| N[Nginx and React assets]
-    subgraph VM[Compute Engine · 2 vCPUs · 8 GB target]
+    subgraph VM[Amazon EC2 · 2 vCPUs · 8 GB target]
         N -->|/api/v1| API[FastAPI]
         API -->|Sessions, files, jobs, search| DB[(PostgreSQL 16)]
         API <-->|Expiring answers| R[(Redis 7)]

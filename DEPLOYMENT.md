@@ -1,17 +1,25 @@
 # Standalone Linux deployment
 
-The primary target is one Google Cloud Compute Engine VM running Ubuntu 24.04 LTS on x86_64 with 2 vCPUs, 8 GB RAM and a persistent disk. CPU inference needs no GPU. Windows with Docker Desktop is the development environment. No VM, account, public endpoint or certificate was provisioned during development.
+The primary target is one Amazon EC2 instance running Ubuntu 24.04 LTS on x86_64 with 2 vCPUs, 8 GB RAM and a persistent disk. CPU inference needs no GPU. Windows with Docker Desktop is the development environment. No VM, account, public endpoint or certificate was provisioned during development.
+
+## AWS storage and access
+
+Use an encrypted EBS volume with enough free space for the application, database, images and temporary builds. For a small demonstration, 50 GiB is a starting point. Keep the database volume on persistent storage and review the volume deletion setting before terminating the instance. Require IMDSv2 and import only the SSH public key. The public repository requires no GitHub credentials.
+
+The application stores original files in PostgreSQL. It requires no AWS API keys or S3 bucket. If off-host backups are approved, use a private encrypted S3 bucket with public access blocked. Grant an EC2 instance role only the backup permissions needed on a dedicated prefix. Configure retention and test a restore before relying on backups. Creating the bucket alone does not schedule backups.
 
 ## Prepare the VM
 
-1. Use an authorized Google Cloud project and a Compute Engine instance matching the target above. Check compute, disk, public address and network costs before launch. Keep the persistent disk attached across updates. Nothing in this repository calls a cloud provisioning API. Use a fresh Ubuntu 24.04 LTS image with SSH key access, sudo and at least 30 GiB free for builds, models and the initial demo. Keep Docker's data root on persistent storage. Retain the disk if replacing the instance.
-2. Scope the VPC firewall rule to the instance network tag. Allow inbound TCP 80 and 443 in both the cloud network rules and host firewall. Restrict SSH to your administration network. Keep PostgreSQL, Redis and port 8000 private. Allow outbound DNS and HTTPS for package, model and certificate downloads. Check the [Docker host firewall guidance](https://docs.docker.com/engine/install/ubuntu/#firewall-limitations) before exposing ports.
+1. Use an authorized AWS account and an Amazon EC2 instance matching the target above. Check compute, disk, public address and network costs before launch. Keep the persistent disk attached across updates. Nothing in this repository calls a cloud provisioning API. Use a fresh Ubuntu 24.04 LTS image with SSH key access, sudo and at least 30 GiB free for builds, models and the initial demo. Keep Docker's data root on persistent storage. Retain the disk if replacing the instance.
+2. Attach a dedicated security group to the instance. Allow inbound TCP 80 and 443 in the security group and host firewall. Restrict SSH to your administration network. Keep PostgreSQL, Redis and port 8000 private. Allow outbound DNS and HTTPS for package, model and certificate downloads. Check the [Docker host firewall guidance](https://docs.docker.com/engine/install/ubuntu/#firewall-limitations) before exposing ports.
 3. Check out the reviewed release on the VM, including the independently maintained React source, package lockfile and backend. There is no runtime connection to the workstation. The script checks for React sources and runs the production typecheck and build before bringing up the app.
 4. Recommended for public logins, point a DNS A record at the public IP. If an AAAA record exists it must also serve the challenge. Set PUBLIC_HOSTNAME to the DNS name alone and ACME_EMAIL to an operator address. The [ACME HTTP-01 challenge](https://letsencrypt.org/docs/challenge-types/#http-01-challenge) needs port 80. Without DNS use PUBLIC_IP for an HTTP reachability check only. Avoid transmitting credentials over public plaintext HTTP.
 
-From the repository root on the authorized VM, run the following command.
+For a fresh checkout on the authorized VM, run the following as the Ubuntu user. Set the hostname and certificate email as described below before deploying for public use.
 
 ```bash
+git clone --branch integration https://github.com/ZeroDiscord/practice-desk.git "$HOME/practice-desk"
+cd "$HOME/practice-desk"
 bash deploy.sh
 ```
 
