@@ -17,12 +17,12 @@ flowchart LR
 
 ## Implemented deployment target
 
-One Linux VM runs the production Compose project. Nginx serves a compiled React build supplied by the frontend workstream and proxies same-origin API requests. Only Nginx publishes ports. Certbot runs when a hostname is configured. The operator runs setup as short-lived containers. No persistent dependency on a development machine or inference service exists.
+One Google Compute Engine VM with Ubuntu 24.04 x86_64 and a persistent disk runs the production Compose project. Nginx serves a compiled React build supplied by the frontend workstream and proxies same-origin API requests. Only Nginx publishes ports. Certbot runs when a hostname is configured. The operator runs setup as short-lived containers. No persistent dependency on a development machine or inference service exists.
 
 ```mermaid
 flowchart TB
     Browser -->|80 or 443| N[Nginx and React assets]
-    subgraph VM[Ubuntu VM · 2 OCPUs · 12 GB target]
+    subgraph VM[Compute Engine · 2 vCPUs · 8 GB target]
         N -->|/api/v1| API[FastAPI]
         API -->|Sessions, files, jobs, search| DB[(PostgreSQL 16)]
         API <-->|Expiring answers| R[(Redis 7)]
@@ -112,5 +112,5 @@ At 1 MiB per original, 20,000 daily uploads consume about 19.5 GiB/day or 586 Gi
 
 * Use a managed or self-operated HTTPS load balancer across stateless API hosts. Run independent Celery pools on CPU hosts. Increase slots across firms before raising a single firm's cap. Keep one scheduler or elect a leader. At high claim rates partition scheduling by firm and replace the short global advisory lock with per-shard coordination.
 * Measure admitted versus completed jobs, oldest pending age, retries, failures per stage and query p50/p95/p99. Dashboard the manager-only metrics endpoint and JSON events. Proposed alerts include queue age above five minutes for sustained periods, queries above a 750 ms p95, or less than 20% free disk. Separate web latency from search timing. Track CPU throttling, resident memory and database saturation externally.
-* The VM profile caps the worker at 1.5 CPUs and 5 GiB with one child, API at 1.6 GB and scheduler at 512 MB. Redis targets 192 MB with volatile LRU. Leave the rest for PostgreSQL, the OS and file cache. The worker recycles children after 50 tasks. Separate slow multilingual work if enough capacity is available. Prefer extra replicas to unconstrained thread pools.
+* The worker runs one child with a 1.5 CPU and 3,584 MiB ceiling. API, scheduler, PostgreSQL, Redis and Nginx limits are 1,152, 384, 1,024, 320 and 192 MiB. Redis uses 192 MiB internally with volatile LRU. These ceilings total 6,656 MiB. Allow 256 MiB for optional certificate renewal and reserve remaining capacity for the host. Builds and one-shot model provisioning can add memory pressure on updates. Monitor host memory and worker exits, especially for dense scans. The worker recycles children after 50 tasks. Separate slow multilingual work if enough capacity is available. Prefer extra replicas to unconstrained thread pools.
 * The VM remains a single failure domain. Durable volumes survive container restarts, not loss of the VM disk. Schedule off-host encrypted backups, test restoration, rotate secrets, and monitor the public certificate before real use. Production-scale replication, automatic failover and distributed metrics are proposals.

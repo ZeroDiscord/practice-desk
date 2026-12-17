@@ -13,7 +13,7 @@ docker compose run --rm --no-deps seed python -m desk.smoke
 docker compose run --rm --no-deps tests env PYTHONPATH=. python tests/compare.py
 ```
 
-The final pytest run with the pack produced **27 passed in 39.21 seconds** and one Starlette TestClient deprecation warning. Tests use a temporary schema and real PostgreSQL and Redis. Fixture tests skip if the pack is absent. The Alembic check reported no new upgrade operations. The independent HTTP smoke test logged in, uploaded a stable synthetic PDF, waited for ready, checked a supplier citation, obtained a cache hit and logged out. A live replay accepted 15 inputs across four workspaces. Fourteen reached ready and the intentionally broken PDF failed. A subsequent replay reused every ID.
+The handoff pytest rerun with the pack produced **27 passed in 29.93 seconds** and one Starlette TestClient deprecation warning. Tests use a temporary schema and real PostgreSQL and Redis. Fixture tests skip if the pack is absent. The Alembic check reported no new upgrade operations. The independent HTTP smoke test logged in, uploaded a stable synthetic PDF, waited for ready, checked a supplier citation, obtained a cache hit and logged out. A live replay accepted 15 inputs across four workspaces. Fourteen reached ready and the intentionally broken PDF failed. A subsequent replay reused every ID.
 
 ## Extraction and retrieval
 
@@ -88,4 +88,8 @@ Observed 101 requests with zero HTTP failures. Approximate Locust percentiles in
 
 Post-run SQL showed all eight Atlas and three Birch documents ready. The small workload includes repeated and early empty searches. It demonstrates progress for both firms. No throughput ceiling or fairness guarantee was established. Concurrent loopback probes of the local scale profile reached both API addresses, 14 and 6 of 20 requests. Production Nginx passed syntax validation. A loopback Nginx container using that configuration reached the production-profile API and returned ready from /readyz and 401 from /api/v1/auth/me without credentials.
 
-Linux ARM64 binary-only dependency resolution succeeded for 74 packages, including CPU torch 2.8.0, torchvision 0.23.0, EasyOCR 1.7.2, PyMuPDF and OpenCV. The local production Compose backend passed database, Redis, API, single-slot worker and scheduler health checks, reused cached models and passed smoke. Native ARM64 execution, an actual VM install, DNS, certificate issuance and public reachability remain untested. The separate frontend snapshot failed its production TypeScript build during integration. The backend does not bypass that build check.
+Linux ARM64 binary-only dependency resolution succeeded for 74 packages, including CPU torch 2.8.0, torchvision 0.23.0, EasyOCR 1.7.2, PyMuPDF and OpenCV. The local production Compose backend passed database, Redis, API, single-slot worker and scheduler health checks, reused cached models and passed smoke. Native ARM64 execution, an actual VM install, DNS, certificate issuance and public reachability remain untested. A previous frontend snapshot failed TypeScript checking. See the frontend handoff for the current standalone build.
+
+## Google Compute Engine handoff
+
+The updated configuration targets Ubuntu 24.04 x86_64 with two vCPUs and 8 GB RAM. Both Compose files validated, including the optional setup, TLS, scale and test services. Bash syntax checks passed. The exported OpenAPI file matched a fresh generation and Alembic reported no new operations. This pass used isolated tests against the existing development dependencies. The earlier runtime figures above predate the revised memory ceilings. No new deployment, live frontend integration, Gemini request or GCE benchmark was performed.
