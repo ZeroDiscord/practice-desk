@@ -88,8 +88,14 @@ Observed 101 requests with zero HTTP failures. Approximate Locust percentiles in
 
 Post-run SQL showed all eight Atlas and three Birch documents ready. The small workload includes repeated and early empty searches. It demonstrates progress for both firms. No throughput ceiling or fairness guarantee was established. Concurrent loopback probes of the local scale profile reached both API addresses, 14 and 6 of 20 requests. Production Nginx passed syntax validation. A loopback Nginx container using that configuration reached the production-profile API and returned ready from /readyz and 401 from /api/v1/auth/me without credentials.
 
-Linux ARM64 binary-only dependency resolution succeeded for 74 packages, including CPU torch 2.8.0, torchvision 0.23.0, EasyOCR 1.7.2, PyMuPDF and OpenCV. The local production Compose backend passed database, Redis, API, single-slot worker and scheduler health checks, reused cached models and passed smoke. Native ARM64 execution, an actual VM install, DNS, certificate issuance and public reachability remain untested. A previous frontend snapshot failed TypeScript checking. See the frontend handoff for the current standalone build.
+Linux ARM64 binary-only dependency resolution succeeded for 74 packages, including CPU torch 2.8.0, torchvision 0.23.0, EasyOCR 1.7.2, PyMuPDF and OpenCV. The local production Compose backend passed database, Redis, API, single-slot worker and scheduler health checks, reused cached models and passed smoke. Native ARM64 execution, an actual VM install, DNS, certificate issuance and public reachability remain untested. The earlier frontend TypeScript failure was resolved. See the independent checks below.
 
 ## Google Compute Engine handoff
 
 The updated configuration targets Ubuntu 24.04 x86_64 with two vCPUs and 8 GB RAM. Both Compose files validated, including the optional setup, TLS, scale and test services. Bash syntax checks passed. The exported OpenAPI file matched a fresh generation and Alembic reported no new operations. This pass used isolated tests against the existing development dependencies. The earlier runtime figures above predate the revised memory ceilings. No new deployment, live frontend integration, Gemini request or GCE benchmark was performed.
+
+## Web build check
+
+The standalone React handoff at `81c2adb` passed TypeScript, ESLint, the production build and 21 Playwright checks, including a batch-size regression. Browser flows used the mock API. The compiled scripts used `/api/v1`, with no localhost API URL, mock worker or demo account data detected. A build with mocks enabled was rejected.
+
+The Nginx image built on Docker Desktop without starting services. Explicitly excluding sibling files before allowing the required sources cut the local Docker build context from 321 MB to 711 kB in this checkout. These transfer sizes depend on local artifacts and Docker caching. Runtime checks of the two branch tips together remain outstanding.
