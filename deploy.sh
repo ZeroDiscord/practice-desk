@@ -92,6 +92,10 @@ if [[ -n $host ]]; then
   compose up -d --no-deps --no-build --force-recreate --wait web
   compose up -d --no-deps certbot
 fi
+worker=$(compose exec -T web sh -ec 'cd /usr/share/nginx/html && ls assets/pdf.worker*.mjs')
+origin=http://127.0.0.1
+if [[ -n $host ]]; then origin="https://$host"; fi
+curl -fsSI --max-time 20 "$origin/$worker" | grep -Ei '^Content-Type: (text|application)/javascript'
 admin python -m desk.smoke
 compose ps
 if [[ -n $host ]]; then
