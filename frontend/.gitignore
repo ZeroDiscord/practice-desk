@@ -1,0 +1,27 @@
+# dependencies
+node_modules
+
+# build output
+dist
+dist-ssr
+*.tsbuildinfo
+
+# local env (keep .env.example and .env.mock)
+.env
+.env.local
+.env.*.local
+
+# test artifacts
+playwright-report
+test-results
+blob-report
+playwright/.cache
+
+# logs and editors
+*.log
+npm-debug.log*
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.local
