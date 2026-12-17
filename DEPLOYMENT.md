@@ -13,9 +13,9 @@ The application stores original files in PostgreSQL. It requires no AWS API keys
 1. Use an authorized AWS account and an Amazon EC2 instance matching the target above. Check compute, disk, public address and network costs before launch. Keep the persistent disk attached across updates. Nothing in this repository calls a cloud provisioning API. Use a fresh Ubuntu 24.04 LTS image with SSH key access, sudo and at least 30 GiB free for builds, models and the initial demo. Keep Docker's data root on persistent storage. Retain the disk if replacing the instance.
 2. Attach a dedicated security group to the instance. Allow inbound TCP 80 and 443 in the security group and host firewall. Restrict SSH to your administration network. Keep PostgreSQL, Redis and port 8000 private. Allow outbound DNS and HTTPS for package, model and certificate downloads. Check the [Docker host firewall guidance](https://docs.docker.com/engine/install/ubuntu/#firewall-limitations) before exposing ports.
 3. Check out the reviewed release on the VM, including the independently maintained React source, package lockfile and backend. There is no runtime connection to the workstation. The script checks for React sources and runs the production typecheck and build before bringing up the app.
-4. Recommended for public logins, point a DNS A record at the public IP. If an AAAA record exists it must also serve the challenge. Set PUBLIC_HOSTNAME to the DNS name alone and ACME_EMAIL to an operator address. The [ACME HTTP-01 challenge](https://letsencrypt.org/docs/challenge-types/#http-01-challenge) needs port 80. Without DNS use PUBLIC_IP for an HTTP reachability check only. Avoid transmitting credentials over public plaintext HTTP.
+4. Recommended for public logins, point a DNS A record at the public IP. If an AAAA record exists it must also serve the challenge. Set PUBLIC_HOSTNAME to the DNS name alone and ACME_EMAIL to an operator address. The [ACME HTTP-01 challenge](https://letsencrypt.org/docs/challenge-types/#http-01-challenge) needs port 80. Without DNS, use the IP certificate option below. Setting PUBLIC_IP alone only checks HTTP reachability. Avoid transmitting credentials over public plaintext HTTP.
 
-For a fresh checkout on the authorized VM, run the following as the Ubuntu user. Set the hostname and certificate email as described below before deploying for public use.
+For a fresh checkout on the authorized VM, run the following as the Ubuntu user. Choose a TLS option below before deploying for public use.
 
 ```bash
 git clone --branch integration https://github.com/ZeroDiscord/practice-desk.git "$HOME/practice-desk"
@@ -27,6 +27,12 @@ First-run hostname values can be passed as environment variables or placed in a 
 
 ```bash
 PUBLIC_HOSTNAME=desk.example.org ACME_EMAIL=ops@example.org bash deploy.sh
+```
+
+For an authorized fixed public IPv4 address without DNS, explicitly set both values to the same IP. Replace the documentation address below. This requests a [short-lived IP certificate](https://letsencrypt.org/2026/03/11/shorter-certs-certbot) using Certbot 5.4 or newer. With no ACME_EMAIL, registration proceeds without email. Keep port 80 available for renewal.
+
+```bash
+PUBLIC_IP=192.0.2.1 PUBLIC_HOSTNAME=192.0.2.1 bash deploy.sh
 ```
 
 The script stores settings on the VM. It generates missing application, PostgreSQL and demo secrets from the OS random source, preserves existing values, serializes deployments with flock, verifies Compose, builds web and API, starts storage, applies Alembic and seeds eight demo users. For a fresh Ubuntu or Debian host, Docker packages are installed through the signed [Docker apt repository](https://docs.docker.com/engine/install/ubuntu/). Existing working Docker installations are reused. On hosts with a conflicting container runtime, reconcile packages before deployment. The script does not remove existing packages.
@@ -45,7 +51,7 @@ The script waits for health checks, uploads a small synthetic PDF into Birch's O
 
 Use the host's private `.env.prod` to retrieve DEMO_PASSWORD. Demo accounts share this generated password for evaluation only. Never commit this file or publish login details. Use only synthetic data. Seeded email patterns and workspace assignments are in the [README](README.md). Registration and assignment work with new accounts. There is no self-service password reset, email verification or role revocation UI.
 
-For HTTPS, Certbot obtains the certificate by webroot, Nginx reloads with the TLS configuration and redirects application HTTP traffic. The challenge path stays open. A renewal loop checks every 12 hours and Nginx reloads twice daily. Keep the DNS name stable. Certificate issuance only occurs when the operator explicitly configures the hostname and ACME email and runs the deployment script, which accepts the ACME terms.
+For HTTPS, Certbot obtains the certificate by webroot, Nginx reloads with the TLS configuration and redirects application HTTP traffic. The challenge path stays open. A renewal loop checks every 12 hours and Nginx reloads twice daily. Keep the address stable. Configuring PUBLIC_HOSTNAME and running the script accepts the ACME terms for certificate issuance.
 
 ## Operate and update
 

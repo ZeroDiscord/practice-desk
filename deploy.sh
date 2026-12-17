@@ -56,8 +56,17 @@ done
 host=$(read_key PUBLIC_HOSTNAME)
 ip=$(read_key PUBLIC_IP)
 email=$(read_key ACME_EMAIL)
-if [[ -n $host ]]; then
+cert_args=()
+if [[ -n $host && $host == "$ip" && $ip =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  cert_args=(--preferred-profile shortlived --ip-address "$ip" --cert-name "$ip")
+  if [[ -n $email ]]; then
+    cert_args+=(--email "$email")
+  else
+    cert_args+=(--register-unsafely-without-email)
+  fi
+elif [[ -n $host ]]; then
   [[ $host =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*\.[a-zA-Z]+$ && $email == *@* ]] || { echo "Set PUBLIC_HOSTNAME and ACME_EMAIL for TLS."; exit 1; }
+  cert_args=(--email "$email" -d "$host")
 fi
 unset APP_SECRET POSTGRES_PASSWORD DEMO_PASSWORD
 compose() { "${docker_cmd[@]}" compose --env-file .env.prod -f docker-compose.prod.yml "$@"; }
@@ -79,7 +88,7 @@ fi
 compose up -d --no-build --wait --wait-timeout 240 api worker scheduler web
 if [[ -n $host ]]; then
   compose run --rm --no-deps --entrypoint certbot certbot certonly --non-interactive \
-    --webroot -w /var/www/acme --agree-tos --email "$email" --keep-until-expiring -d "$host"
+    --webroot -w /var/www/acme --agree-tos --keep-until-expiring "${cert_args[@]}"
   compose up -d --no-deps --no-build --force-recreate --wait web
   compose up -d --no-deps certbot
 fi
