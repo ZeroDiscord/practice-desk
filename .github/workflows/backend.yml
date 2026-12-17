@@ -1,0 +1,29 @@
+name: Practice Desk backend
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MULTILINGUAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start dependencies and apply migrations
+        run: python start.py
+      - name: Check schema and run tests
+        run: |
+          docker compose run --rm --no-deps tests alembic check
+          docker compose run --rm --no-deps tests
+          docker compose run --rm --no-deps tests python -m desk.openapi > /tmp/openapi.json
+          diff -u openapi.json /tmp/openapi.json
+      - name: Exercise the HTTP and Celery path
+        run: docker compose run --rm --no-deps seed python -m desk.smoke
+      - name: Validate production configuration
+        run: |
+          export APP_SECRET=$(openssl rand -hex 32)
+          docker compose -f docker-compose.prod.yml config -q
+          for script in *.sh infra/*.sh; do bash -n "$script"; done
+      - if: always()
+        run: docker compose down -v

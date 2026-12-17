@@ -1,0 +1,116 @@
+name: practice-desk-prod
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+x-env: &env
+  DATABASE_URL: postgresql+psycopg://desk:${POSTGRES_PASSWORD:?missing password}@db/desk
+  REDIS_URL: redis://redis:6379/0
+  OCR_ENGINE: ${OCR_ENGINE:-auto}
+  FIRM_CONCURRENCY: "1"
+  MAX_PENDING: ${MAX_PENDING:-80}
+  CACHE_SECONDS: ${CACHE_SECONDS:-300}
+x-app: &app
+  <<: *defaults
+  image: practice-desk-server:prod
+  environment: *env
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  db:
+    <<: *defaults
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: desk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U desk -d desk"]
+      interval: 4s
+      retries: 30
+      timeout: 3s
+  redis:
+    <<: *defaults
+    image: redis:7-alpine
+    command: [redis-server, --maxmemory, 192mb, --maxmemory-policy, volatile-lru, --save, ""]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  api:
+    <<: *app
+    build:
+      context: ./backend
+      args:
+        MULTILINGUAL: ${MULTILINGUAL:-1}
+    environment:
+      <<: *env
+      APP_SECRET: ${APP_SECRET:?}
+      FRONTEND_ORIGIN: https://${PUBLIC_HOSTNAME:-localhost}
+    mem_limit: 1600m
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/readyz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  worker:
+    <<: *app
+    command: [celery, -A, desk.jobs:celery, worker, -c, "1", -l, WARNING, --without-mingle, --without-gossip]
+    volumes: [models:/home/desk/models]
+    mem_limit: 5g
+    cpus: 1.5
+    stop_grace_period: 210s
+    healthcheck:
+      test: [CMD-SHELL, 'celery -A desk.jobs:celery inspect ping -d "celery@$$HOSTNAME" --timeout 5 | grep -q pong']
+      interval: 45s
+      timeout: 15s
+      retries: 4
+  scheduler:
+    <<: *app
+    command: [python, -m, desk.scheduler]
+    mem_limit: 512m
+    healthcheck:
+      test: [CMD, python, -c, "from desk.db import cache; assert cache.get('desk:scheduler')"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+  admin:
+    <<: *app
+    profiles: [setup]
+    restart: "no"
+    environment:
+      <<: *env
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?}
+    volumes: [models:/home/desk/models]
+  web:
+    <<: *defaults
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+    environment:
+      PUBLIC_HOSTNAME: ${PUBLIC_HOSTNAME:-}
+    ports: ["${BIND_IP:-0.0.0.0}:80:80","${BIND_IP:-0.0.0.0}:443:443"]
+    volumes: [certs:/etc/letsencrypt:ro, challenge:/var/www/acme:ro]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, "test -s /usr/share/nginx/html/index.html && wget -qO- http://127.0.0.1:8090/readyz | grep -q ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+  certbot:
+    <<: *defaults
+    profiles: [tls]
+    image: certbot/certbot:latest
+    volumes: [certs:/etc/letsencrypt, challenge:/var/www/acme]
+    entrypoint: ["/bin/sh","-c","while :; do certbot renew --webroot -w /var/www/acme --quiet; sleep 12h; done"]
+volumes:
+  pgdata: {}
+  models: {}
+  certs: {}
+  challenge: {}

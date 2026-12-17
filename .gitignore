@@ -1,0 +1,13 @@
+UBI_SDE_Dense_Demo_Fixtures/
+.env
+.env.prod
+.deploy.lock
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+local/
+*.log
+*.dump

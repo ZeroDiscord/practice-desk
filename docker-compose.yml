@@ -1,0 +1,99 @@
+name: practice-desk
+x-app: &app
+  image: practice-desk:local
+  build:
+    context: ./backend
+    args:
+      MULTILINGUAL: ${MULTILINGUAL:-1}
+  environment: &runtime
+    DATABASE_URL: postgresql+psycopg://desk:${POSTGRES_PASSWORD:?run python start.py}@db/desk
+    REDIS_URL: redis://redis:6379/0
+    FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+    FIRM_CONCURRENCY: ${FIRM_CONCURRENCY:-1}
+    CACHE_SECONDS: ${CACHE_SECONDS:-300}
+    OCR_ENGINE: ${OCR_ENGINE:-auto}
+    MAX_PENDING: ${MAX_PENDING:-80}
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: desk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run python start.py}
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U desk"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --maxmemory, 128mb, --maxmemory-policy, volatile-lru, --save, ""]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  migrate:
+    <<: *app
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: [alembic, upgrade, head]
+  api:
+    <<: *app
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    healthcheck: &probe
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/readyz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  worker:
+    <<: *app
+    volumes: [models:/home/desk/models]
+    command: [celery, -A, desk.jobs:celery, worker, "-c", "${WORKER_CONCURRENCY:-2}", -l, WARNING, --without-gossip, --without-mingle]
+  scheduler:
+    <<: *app
+    command: [python, -m, desk.scheduler]
+  seed:
+    <<: *app
+    profiles: [tools]
+    environment:
+      <<: *runtime
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    restart: "no"
+    command: [python, -m, desk.seed]
+  replica:
+    <<: *app
+    profiles: [scale]
+    healthcheck: *probe
+  proxy:
+    image: nginx:alpine
+    profiles: [scale]
+    ports: ["127.0.0.1:8080:80"]
+    volumes: ["./infra/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on:
+      api:
+        condition: service_healthy
+      replica:
+        condition: service_healthy
+  tests:
+    <<: *app
+    profiles: [tools]
+    restart: "no"
+    volumes:
+      - ./UBI_SDE_Dense_Demo_Fixtures:/fixtures:ro
+      - models:/home/desk/models
+    command: [python, -m, pytest, -q]
+volumes:
+  data: {}
+  models: {}
