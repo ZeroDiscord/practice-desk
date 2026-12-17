@@ -30,7 +30,7 @@ The UI can run without a backend against a simulated API (MSW) for design and te
 npm run dev:mock
 ```
 
-A yellow "Mock API" banner is shown on every page. Demo accounts are listed on the sign-in page. Mock mode is off by default and cannot reach a production build (see [integration notes](docs/integration-notes.md#mock-mode-safety)). **Nothing verified in mock mode proves the backend integration.**
+A compact "Mock API" label identifies simulated sessions in the header. Demo accounts are listed on the sign-in page. Mock mode is off by default and cannot reach a production build (see [integration notes](docs/integration-notes.md#mock-mode-safety)). **Nothing verified in mock mode proves the backend integration.**
 
 ## Checks
 
@@ -58,13 +58,13 @@ If Playwright's bundled Chromium is not installed, use a local browser instead:
 $env:PLAYWRIGHT_CHANNEL = 'chrome'; npm run test:e2e
 ```
 
-20 tests across `desktop` (1440×900) and `mobile` (Pixel 7) cover: sign-in, session restore, return to the requested page, sign-out; workspace isolation across clients and practices; client creation and member errors; batch upload with accepted, duplicate and invalid files, processing to Ready, extraction failure and retry, full queue; search and filters; the viewer's fields, line items, reconciliation, source highlights, paging, zoom and JSON export; OCR notes, obscured text and warning crops; chat answers with citations, conflicting sources, insufficient evidence, single-document scope, history after reload, and reset on workspace switch; and phone layouts. Screenshots are written to `docs/screenshots/`.
+20 browser tests across `desktop` (1440×900) and `mobile` (Pixel 7) cover: sign-in, session restore, return to the requested page, sign-out; workspace isolation across clients and practices; client creation and member errors; batch upload with accepted, duplicate and invalid files, processing to Ready, extraction failure and retry, full queue; search and filters; the viewer's fields, line items, reconciliation, source highlights, paging, zoom and JSON export; OCR notes, obscured text and warning crops; chat answers with citations, conflicting sources, insufficient evidence, single-document scope, history after reload, and reset on workspace switch; and phone layouts. A separate regression test covers upload batch limits. Screenshots are written to `docs/screenshots/`.
 
 ## Configuration
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | `http://localhost:8000/api/v1` | API base. A relative value (`/api/v1`) uses the dev proxy. |
+| `VITE_API_BASE_URL` | `http://localhost:8000/api/v1` | Development override. Production always uses the same-origin `/api/v1`. |
 | `VITE_PROXY_TARGET` | `http://localhost:8000` | Dev proxy target for relative API URLs. |
 | `VITE_ENABLE_MOCKS` | `false` | Dev-server-only mock API. A build fails if it is `true`. |
 | `VITE_MAX_UPLOAD_MB` | `12` | Client pre-check; mirrors the server's 12 MiB limit. |

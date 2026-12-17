@@ -1,8 +1,18 @@
 # Integration notes
 
-The frontend targets the API described by the backend's `openapi.json` (repository root) at `/api/v1`, with bearer auth and snake_case JSON. All of it goes through `src/api/adapter.ts`; this page lists what the adapter assumes and what is still open.
+The frontend targets the root `openapi.json` contract with bearer authentication and snake_case JSON. Application calls go through `src/api/adapter.ts`. Its HTTP transport handles authenticated JSON, file downloads and upload progress. ESLint restricts direct transport calls in UI code.
 
-> **Status.** The UI was run against the live backend (local Docker stack from `python start.py`, mocks off) and these flows worked:
+## Handoff scope
+
+The standalone production bundle always uses same-origin `/api/v1`. Only development respects `VITE_API_BASE_URL`. The web server must preserve this prefix when proxying requests and serve `index.html` on client-side route reloads.
+
+This handoff tests the UI with simulated data. The two branch tips have not been combined or exercised together. Before release, check sign-in, role isolation, mixed uploads, OCR progress, retries, document previews, history and citation links through the production proxy. Confirm the upload and answer assumptions below. The UI has no Gemini client or provider credentials.
+
+Long prose answers can be expanded at a sentence boundary. Extractive answers show two statements initially. Copy always takes the complete answer. Source disagreement stays visible, and the passage comparison and surrounding context open on request. These controls affect presentation only.
+
+## Historical observations
+
+> The earlier implementation recorded the following local backend checks before this handoff.
 >
 > - **Accounts and practices:** sign up, create a practice and a client, sign out (the token is revoked on the server).
 > - **Uploads:** a real batch of PDF, PNG and corrupt files, with the browser reporting no file type. The duplicate was detected, the list polled to Ready, the corrupt file failed in extraction, and Retry returned 202.
@@ -63,7 +73,7 @@ The server validates the whole request: one bad file rejects all of them. To kee
    - The first bytes match PDF, PNG or JPEG. A file that fails is rejected locally, with a reason.
    - The workspace quota of 50 PDFs plus 50 images is not exceeded.
 2. Sends the **sniffed** type as each part's `Content-Type`. Browsers sometimes report none, and the server requires the declared type to match the signature.
-3. Splits drops larger than 50 files into several requests.
+3. Sends up to 50 validated files and 63 MiB of file data per request, allowing 1 MiB for multipart overhead within the 64 MiB request limit.
 4. On 409, 413, 415 or 422 for a multi-file request, resends the files one at a time, so each file gets its own answer.
 5. On 429, shows the server's `Retry-After` and leaves the files ready to retry. It never retries on its own.
 
@@ -77,8 +87,8 @@ Mock mode exists for UI development and the browser tests. It must never ship or
 2. **Development only.** `env.mocksEnabled` also requires `import.meta.env.DEV`, which is statically false in builds. The `import('./mocks/browser')` branch and all of `src/mocks` are removed from the bundle.
 3. **The build refuses.** `vite build` throws if `VITE_ENABLE_MOCKS=true`.
 4. **No worker in `public/`.** The MSW service worker is served from `node_modules` by a serve-only Vite plugin, so it cannot be copied into `dist`.
-5. **Always labelled.** Every page shows a "Mock API" banner while mocks are on.
-6. **Checked.** The production bundle was searched for mock handlers, seed data, demo accounts and the worker; none were found. The only match is the hidden banner's label text.
+5. **Labelled.** Sign-in and workspace headers show a compact "Mock API" label in simulated sessions.
+6. **Checked.** The production bundle was searched for mock handlers, seed data, demo accounts and the worker; none were found.
 
 Where service workers are unavailable (some embedded browsers), the mock falls back to in-page request interception and logs that it did.
 

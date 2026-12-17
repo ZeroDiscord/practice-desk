@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Clock3, Loader2 } from 'lucide-react'
+import { AlertCircle, Clock3, Loader2 } from 'lucide-react'
 import type { DocumentRecord } from '@/api/types'
 import { cn } from '@/lib/utils'
 
@@ -36,7 +36,7 @@ export function StatusBadge({
     queued: 'text-muted-foreground bg-muted border-border',
     extracting: 'text-primary bg-info-soft border-primary/15',
     indexing: 'text-primary bg-info-soft border-primary/15',
-    ready: 'text-success bg-success-soft border-success/20',
+    ready: 'text-muted-foreground border-transparent px-0',
     failed: 'text-destructive bg-danger-soft border-destructive/20',
   }[doc.status]
 
@@ -53,7 +53,7 @@ export function StatusBadge({
       {(doc.status === 'extracting' || doc.status === 'indexing') && (
         <Loader2 className="size-3 animate-[spin_0.8s_linear_infinite]" aria-hidden="true" />
       )}
-      {doc.status === 'ready' && <CheckCircle2 className="size-3" aria-hidden="true" />}
+      {doc.status === 'ready' && <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />}
       {doc.status === 'failed' && <AlertCircle className="size-3" aria-hidden="true" />}
       {label}
     </span>

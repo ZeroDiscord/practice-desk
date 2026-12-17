@@ -58,9 +58,7 @@ export function UploadTray({
                   'flex size-7 shrink-0 items-center justify-center rounded-md border',
                   item.status === 'rejected' || item.status === 'failed'
                     ? 'border-destructive/20 bg-danger-soft text-destructive'
-                    : item.status === 'duplicate'
-                      ? 'border-warning/25 bg-warning-soft text-warning'
-                      : 'bg-subtle text-muted-foreground',
+                    : 'bg-subtle text-muted-foreground',
                 )}
                 aria-hidden="true"
               >
@@ -103,7 +101,7 @@ export function UploadTray({
                   <p
                     className={cn(
                       'mt-0.5 truncate text-[12px]',
-                      item.status === 'duplicate' ? 'text-[oklch(0.45_0.1_60)]' : 'text-destructive',
+                      item.status === 'duplicate' ? 'text-muted-foreground' : 'text-destructive',
                     )}
                     title={item.message}
                   >

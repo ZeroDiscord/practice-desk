@@ -7,6 +7,7 @@ import { queryKeys } from '@/api/queries'
 import type { DocumentRecord, UploadResult, WorkspaceRef } from '@/api/types'
 import { env, FILE_SIGNATURES, isPdfName, MAX_FILENAME_LENGTH } from '@/lib/env'
 import { formatBytes, pluralize } from '@/lib/format'
+import { uploadBatches } from './upload-batches'
 
 export type UploadItemStatus = 'uploading' | 'accepted' | 'duplicate' | 'rejected' | 'failed'
 
@@ -59,7 +60,7 @@ export async function inspectFile(file: File): Promise<{ problem: string | null;
   } catch {
     return { problem: 'The file could not be read.', mime: null }
   }
-  if (!mime) return { problem: 'Not a PDF, PNG or JPEG. The file contents do not match a supported type.', mime: null }
+  if (!mime) return { problem: 'Not a PDF, PNG or JPEG.', mime: null }
   return { problem: null, mime }
 }
 
@@ -162,7 +163,7 @@ export function useUploadQueue(ws: WorkspaceRef, documents: DocumentRecord[] | u
           outcomes.set(item.key, {
             status: 'duplicate',
             documentId: outcome.duplicate_of ?? outcome.document.id,
-            message: `Same file already in this workspace as ${outcome.document.filename}. Nothing new was indexed.`,
+            message: `File already in this workspace as ${outcome.document.filename}.`,
           })
         } else {
           outcomes.set(item.key, { status: 'accepted', documentId: outcome.document.id, message: null })
@@ -221,8 +222,7 @@ export function useUploadQueue(ws: WorkspaceRef, documents: DocumentRecord[] | u
       controllers.current.set(batchId, controller)
       const results = new Map<string, Outcome>()
       try {
-        for (let start = 0; start < sending.length; start += env.maxFilesPerRequest) {
-          const chunk = sending.slice(start, start + env.maxFilesPerRequest)
+        for (const { start, chunk } of uploadBatches(sending)) {
           try {
             const chunkOutcomes = await sendRequest(chunk, controller.signal)
             chunkOutcomes.forEach((outcome, key) => results.set(key, outcome))

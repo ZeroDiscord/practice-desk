@@ -65,7 +65,7 @@
 }
 
 :root {
-  --radius: 0.5rem;
+  --radius: 0.75rem;
 
   --background: oklch(1 0 0);
   --foreground: oklch(0.21 0.006 265);
@@ -91,8 +91,8 @@
   --danger-soft: oklch(0.97 0.017 25);
   --success: oklch(0.52 0.12 155);
   --success-soft: oklch(0.97 0.022 155);
-  --warning: oklch(0.55 0.13 65);
-  --warning-soft: oklch(0.975 0.03 85);
+  --warning: oklch(0.48 0.092 62);
+  --warning-soft: oklch(0.98 0.014 82);
   --info-soft: oklch(0.965 0.02 263);
   --evidence: oklch(0.55 0.17 263);
 
@@ -219,3 +219,46 @@
   }
 }
 
+
+/* Keep paper and document previews opaque. Use translucent surfaces around them. */
+.desk-surface,
+[data-slot="sidebar-wrapper"] {
+  background: radial-gradient(ellipse at 0 0, #dce8ff, transparent 54%),
+    linear-gradient(155deg, #f6f9ff 35%, #e3eaf7 80%, #d7eeef);
+}
+
+[data-sidebar="sidebar"],
+.glass-bar,
+.glass-card {
+  background-color: rgb(255 255 255 / 70%);
+  backdrop-filter: blur(20px) saturate(135%);
+}
+
+[data-sidebar="sidebar"] {
+  background-color: rgb(248 251 255 / 50%);
+}
+
+[data-sidebar="sidebar"][data-mobile="true"] {
+  background-color: rgb(245 248 255 / 96%);
+}
+
+[data-sidebar="menu-button"][data-active="true"] {
+  background: rgb(255 255 255 / 92%);
+  color: var(--primary);
+  box-shadow: 0 1px 4px #172d5a12, inset 0 0 0 1px #ffffff;
+}
+
+.glass-bar {
+  background-color: rgb(249 251 255 / 82%);
+}
+
+.glass-card {
+  box-shadow: 0 6px 24px #2439600d, 0 1px 4px #2439600a, inset 0 1px #fff;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  [data-sidebar="sidebar"], .glass-bar, .glass-card {
+    background-color: var(--background);
+    backdrop-filter: none;
+  }
+}

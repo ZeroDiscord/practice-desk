@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { FileUp, MessagesSquare, Search } from 'lucide-react'
+import { FileUp } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '@/api/adapter'
@@ -17,7 +17,7 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { pluralize } from '@/lib/format'
 import type { ActiveCitation } from './citations'
 import { Composer } from './composer'
-import { EvidenceEmpty, EvidencePanel } from './evidence-panel'
+import { EvidencePanel } from './evidence-panel'
 import { FailedTurn, PendingTurn, TurnView } from './turn-view'
 
 const SUGGESTIONS = [
@@ -40,7 +40,6 @@ export function AskPage() {
   const history = useChatHistory(ws)
   // Evidence sits beside the conversation on wide screens and in a sheet below that.
   const isWide = useMediaQuery('(min-width: 1280px)')
-  const isTabletUp = useMediaQuery('(min-width: 768px)')
 
   const docs = documents.data ?? []
   const readyDocuments = docs.filter((d) => d.status === 'ready')
@@ -106,10 +105,9 @@ export function AskPage() {
       { ws, question: trimmed, document_id: documentId },
       {
         onSuccess: (turn) => {
-          // Open the first piece of evidence straight away. On phones it waits for a tap so the answer stays readable.
+          // Open the first piece of evidence straight away. In narrow layouts it waits for a tap so the answer stays readable.
           if (turn.response.kind !== 'not_found' && turn.response.citations.length > 0) {
             setActive({ turnId: turn.id, index: 0 })
-            if (!isWide && isTabletUp) setSheetOpen(true)
           }
         },
       },
@@ -152,7 +150,7 @@ export function AskPage() {
         index={activeIndex}
         documents={docs}
         onNavigate={(index) => setActive({ turnId: activeTurn.id, index })}
-        onClose={isWide ? undefined : () => setSheetOpen(false)}
+        onClose={isWide ? () => setActive(null) : () => setSheetOpen(false)}
       />
     ) : null
 
@@ -172,7 +170,7 @@ export function AskPage() {
         }
       />
       <div className="flex min-h-0 flex-1">
-        <section aria-label="Questions and answers" className="flex min-w-0 flex-1 flex-col">
+        <section aria-label="Questions and answers" className="flex min-w-0 flex-1 flex-col bg-linear-to-b from-background via-background to-[#f1f5fc]">
           <div ref={scrollRef} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto" data-testid="conversation">
             <div className="mx-auto w-full max-w-[760px] px-4 sm:px-6">
               {history.isError && (
@@ -197,14 +195,8 @@ export function AskPage() {
               {showIntro &&
                 (canAsk ? (
                   <div className="py-12 sm:py-16" data-testid="ask-intro">
-                    <div className="mb-3 flex size-10 items-center justify-center rounded-lg border bg-background shadow-xs">
-                      <MessagesSquare className="size-[18px] text-muted-foreground" aria-hidden="true" />
-                    </div>
-                    <h1 className="text-[16px] font-semibold tracking-[-0.01em]">Ask about {client.name}'s documents</h1>
-                    <p className="mt-1 max-w-lg text-[13px] text-muted-foreground">
-                      Answers cite the page and passage they rely on. When the documents do not support an answer, you
-                      are told so instead of getting a guess.
-                    </p>
+                    <h1 className="text-[22px] font-semibold tracking-tight">Ask about {client.name}'s documents</h1>
+                    <p className="mt-1 text-[13px] text-muted-foreground">Select a source to read the original passage.</p>
                     <ul className="mt-5 grid gap-1.5" aria-label="Suggested questions">
                       {SUGGESTIONS.map((suggestion) => (
                         <li key={suggestion}>
@@ -213,7 +205,6 @@ export function AskPage() {
                             onClick={() => submit(suggestion, scope === 'all' ? null : scope)}
                             className="pressable flex w-full cursor-pointer items-center gap-2.5 rounded-md border bg-background px-3 py-2 text-left text-[13px] transition-[background-color,border-color] duration-150 ease-snappy hover:border-border-strong hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
                           >
-                            <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                             {suggestion}
                           </button>
                         </li>
@@ -297,12 +288,12 @@ export function AskPage() {
           />
         </section>
 
-        {isWide && (
+        {isWide && evidence && (
           <aside
             aria-label="Evidence"
             className="flex w-[44%] max-w-[720px] min-w-[440px] shrink-0 flex-col border-l bg-background"
           >
-            {evidence ?? <EvidenceEmpty />}
+            {evidence}
           </aside>
         )}
       </div>

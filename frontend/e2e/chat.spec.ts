@@ -13,6 +13,16 @@ test('answers with citations, opens the cited page and shows conflicting sources
   const turn = page.getByTestId('chat-turn').last()
   await expect(turn.getByTestId('answer-text')).toBeVisible({ timeout: 15_000 })
   await expect(turn.getByTestId('answer-conflict')).toBeVisible()
+  const answer = turn.getByTestId('answer-text')
+  await expect(answer).toContainText('30 days')
+  await expect(answer).not.toContainText('7-day')
+  await turn.getByRole('button', { name: 'Show more' }).click()
+  await expect(answer).toContainText('7-day')
+  await turn.getByRole('button', { name: 'Show less' }).click()
+  await expect(answer).not.toContainText('7-day')
+  await turn.getByRole('button', { name: 'Compare passages' }).click()
+  await expect(turn.getByTestId('conflict-sources')).toContainText('service credit')
+  await turn.getByRole('button', { name: 'Hide passages' }).click()
   const citations = turn.getByTestId('citation')
   expect(await citations.count()).toBeGreaterThan(1)
 
@@ -21,6 +31,8 @@ test('answers with citations, opens the cited page and shows conflicting sources
   await expect(evidence).toBeVisible()
   await expect(evidence.getByTestId('evidence-context').locator('mark')).toBeVisible()
   await expect(evidence.getByTestId('evidence-highlight').first()).toBeVisible({ timeout: 15_000 })
+  await evidence.getByRole('button', { name: 'Show context' }).click()
+  await expect(evidence.getByRole('button', { name: 'Hide context' })).toHaveAttribute('aria-expanded', 'true')
   const firstDoc = await evidence.getAttribute('data-document')
 
   // Picking a source from the other document switches the evidence.
@@ -32,6 +44,11 @@ test('answers with citations, opens the cited page and shows conflicting sources
   }
   await expect(evidence.getByTestId('open-in-viewer')).toHaveAttribute('href', /\?page=\d+/)
   await page.screenshot({ path: 'docs/screenshots/ask-conflict.png' })
+
+  await page.getByRole('button', { name: 'Close evidence' }).click()
+  await expect(evidence).toHaveCount(0)
+  await citations.first().click()
+  await expect(evidence).toBeVisible()
 
   // History survives a reload.
   await page.reload()

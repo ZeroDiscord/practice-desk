@@ -535,7 +535,7 @@ function TextTab({
 
 const SEVERITY = {
   error: { icon: CircleAlert, className: 'text-destructive' },
-  warning: { icon: AlertTriangle, className: 'text-warning' },
+  warning: { icon: null, className: 'text-warning' },
   info: { icon: Info, className: 'text-primary' },
 }
 
@@ -566,7 +566,11 @@ function WarningsTab({
               source={warning}
               onSelect={() => onSelect({ key, source: warning, tone: 'warning' })}
             >
-              <Icon className={cn('mt-0.5 size-4 shrink-0', className)} aria-label={warning.severity} />
+              {Icon ? (
+                <Icon className={cn('mt-0.5 size-4 shrink-0', className)} aria-label={warning.severity} />
+              ) : (
+                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning" role="img" aria-label="Warning" />
+              )}
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] leading-5">{warning.message}</span>
                 <span className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -591,7 +595,7 @@ function WarningsTab({
                       data-testid="warning-crop"
                     />
                     <span className="mt-1 block text-[11px] text-muted-foreground">
-                      The crop is the evidence; any OCR reading is a suggestion.
+                      Check the original before accepting the OCR text.
                     </span>
                   </span>
                 )}

@@ -1,7 +1,7 @@
 /**
  * The single typed adapter between the UI and the Practice Desk API.
  *
- * Contract: http://localhost:8000/api/v1, bearer auth, snake_case JSON,
+ * Contract: /api/v1, bearer auth, snake_case JSON,
  * UUID ids, ISO-8601 dates. Where the contract does not pin a response
  * shape, the assumption is isolated in a `to*` normalizer below and
  * documented in docs/integration-notes.md. UI code never reads raw payloads.

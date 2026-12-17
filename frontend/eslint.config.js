@@ -26,6 +26,20 @@ export default defineConfig([
     },
   },
   {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/api/http.ts', 'src/api/adapter.ts', 'src/mocks/**'],
+    rules: {
+      'no-restricted-globals': ['error', 'fetch', 'XMLHttpRequest'],
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          group: ['**/http', './http'],
+          importNames: ['apiUrl', 'requestJson', 'requestBlob', 'postFormWithProgress'],
+          message: 'Use the typed API in src/api/adapter.ts.',
+        }],
+      }],
+    },
+  },
+  {
     // Generated shadcn/ui primitives: keep them close to upstream.
     files: ['src/components/ui/**/*.{ts,tsx}', 'src/hooks/use-mobile.ts'],
     rules: {

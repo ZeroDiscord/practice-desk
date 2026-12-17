@@ -63,7 +63,6 @@ export function FirmLayout() {
         </a>
         <AppSidebar />
         <SidebarInset id="main" className="h-svh min-w-0 overflow-hidden">
-          <MockBanner />
           <Outlet />
         </SidebarInset>
       </SidebarProvider>

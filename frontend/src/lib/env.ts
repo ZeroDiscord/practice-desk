@@ -3,10 +3,9 @@ function positiveNumber(value: string | undefined, fallback: number): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
 }
 
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1').replace(
-  /\/+$/,
-  '',
-)
+const apiBaseUrl = import.meta.env.PROD
+  ? '/api/v1'
+  : (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1').replace(/\/+$/, '')
 
 export const env = {
   apiBaseUrl,
@@ -20,8 +19,6 @@ export const env = {
   /** Mirrors the server: each workspace holds up to 50 PDFs plus 50 images. */
   maxPdfsPerWorkspace: positiveNumber(import.meta.env.VITE_MAX_PDFS_PER_WORKSPACE, 50),
   maxImagesPerWorkspace: positiveNumber(import.meta.env.VITE_MAX_IMAGES_PER_WORKSPACE, 50),
-  /** The server accepts 1 to 50 files per request; larger drops are split. */
-  maxFilesPerRequest: 50,
 } as const
 
 /** Leading bytes the server checks against the declared content type. */

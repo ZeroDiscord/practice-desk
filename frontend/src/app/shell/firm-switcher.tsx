@@ -1,7 +1,6 @@
-import { Check, ChevronsUpDown, Plus } from 'lucide-react'
+import { Building2, Check, ChevronsUpDown, Plus } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { useFirm } from '@/app/workspace-context'
-import { BrandMark } from '@/components/brand'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,7 +29,7 @@ export function FirmSwitcher() {
               aria-label={`Practice: ${firm.name}. Switch practice`}
               data-testid="firm-switcher"
             >
-              <BrandMark className="size-7" />
+              <Building2 className="text-muted-foreground" aria-hidden="true" />
               <span className="grid min-w-0 flex-1 text-left leading-tight">
                 <span className="truncate text-[13px] font-semibold">{firm.name}</span>
                 <span className="truncate text-[11px] text-muted-foreground">{ROLE_LABEL[firm.role]}</span>

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, ExternalLink, FileText, TextQuote, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink, FileText, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { ChatTurn, DocumentRecord, WorkspaceRef } from '@/api/types'
@@ -6,20 +6,6 @@ import { workspacePaths } from '@/app/workspace-context'
 import { Button } from '@/components/ui/button'
 import { DocumentCanvas, type Highlight } from '@/features/viewer/document-canvas'
 import { citationKey, markPassage, viewerSearch } from './citations'
-
-export function EvidenceEmpty() {
-  return (
-    <div className="flex h-full flex-col items-center justify-center px-8 text-center" data-testid="evidence-empty">
-      <div className="mb-3 flex size-10 items-center justify-center rounded-lg border bg-background shadow-xs">
-        <TextQuote className="size-[18px] text-muted-foreground" aria-hidden="true" />
-      </div>
-      <h2 className="text-sm font-medium">Evidence appears here</h2>
-      <p className="mt-1 max-w-[280px] text-[13px] text-muted-foreground">
-        Select a source under an answer to open the cited page with the supporting passage highlighted.
-      </p>
-    </div>
-  )
-}
 
 /**
  * The cited page with its evidence highlighted, plus the passage and its
@@ -47,8 +33,10 @@ export function EvidencePanel({
   // The page follows the selected source, but the reader can still page around.
   const [page, setPage] = useState(citation.page)
   const [shownKey, setShownKey] = useState(key)
+  const [showContext, setShowContext] = useState(false)
   if (shownKey !== key) {
     setShownKey(key)
+    setShowContext(false)
     setPage(citation.page)
   }
 
@@ -124,32 +112,38 @@ export function EvidencePanel({
       </div>
 
       <div className="scrollbar-thin max-h-[42%] shrink-0 overflow-y-auto border-t bg-background px-4 py-3">
-        <p className="text-[12px] font-medium text-muted-foreground">Cited passage · page {citation.page}</p>
-        <blockquote
-          className="mt-1.5 border-l-2 border-evidence pl-3 text-[13px] leading-5 whitespace-pre-wrap"
-          data-testid="evidence-passage"
-        >
-          {citation.passage || 'The backend returned no passage text for this source.'}
-        </blockquote>
-        {citation.context && (
-          <>
-            <p className="mt-3 text-[12px] font-medium text-muted-foreground">Surrounding context</p>
-            <p
-              className="mt-1.5 text-[12.5px] leading-5 whitespace-pre-wrap text-muted-foreground"
-              data-testid="evidence-context"
+        <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+          <span>Cited passage · page {citation.page}</span>
+          {marked && (marked.before || marked.after) && (
+            <button
+              type="button"
+              className="cursor-pointer text-primary hover:underline"
+              aria-expanded={showContext}
+              onClick={() => setShowContext(!showContext)}
             >
-              {marked ? (
-                <>
-                  {marked.before}
-                  <mark className="rounded-[3px] bg-evidence/15 px-0.5 text-foreground">{marked.match}</mark>
-                  {marked.after}
-                </>
-              ) : (
-                citation.context
+              {showContext ? 'Hide context' : 'Show context'}
+            </button>
+          )}
+        </div>
+        <blockquote key={key} className="mt-1.5 text-[13px] leading-5 break-words" data-testid="evidence-context">
+          {marked ? (
+            <>
+              {showContext && marked.before}
+              <mark className="rounded bg-evidence/15 text-foreground" data-testid="evidence-passage">{marked.match}</mark>
+              {showContext && marked.after}
+            </>
+          ) : (
+            <>
+              <span data-testid="evidence-passage">{citation.passage || 'No passage available.'}</span>
+              {citation.context && (
+                <details className="mt-2 text-muted-foreground">
+                  <summary className="cursor-pointer text-xs text-primary">Surrounding context</summary>
+                  {citation.context}
+                </details>
               )}
-            </p>
-          </>
-        )}
+            </>
+          )}
+        </blockquote>
       </div>
     </div>
   )

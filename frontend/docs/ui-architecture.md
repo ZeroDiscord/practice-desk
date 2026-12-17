@@ -125,12 +125,12 @@ sequenceDiagram
 
 - **App shell:** collapsible sidebar (off-canvas below `md`). The header keeps breadcrumbs and page actions; the firm crumb appears from `xl`.
 - **Viewer:** split from `lg`, with the extraction panel at 380, 440 or 500 px by breakpoint. Below `lg` it uses Original / Extracted data tabs.
-- **Ask:** the evidence panel sits beside the conversation from 1280 px (44 %, 440–720 px). Between 768 and 1279 px it opens as a right sheet when a citation is chosen. Below 768 px it is a full-width sheet. The composer and the conflict comparison use container queries, so they adapt to the column, not the window.
+- **Ask:** the evidence panel sits beside the conversation from 1280 px (44 %, 440–720 px). Between 768 and 1279 px it opens as a right sheet when a citation is chosen. Below 768 px it is a full-width sheet. Wide screens open the first citation next to a new answer. Narrow screens wait for the reader to choose one. The passage comparison uses the available column width.
 - **Tables:** scroll horizontally inside their card and never widen the page; the mobile test asserts no page-level horizontal overflow.
 
 ## Visual system
 
-Geist and Geist Mono, neutral surfaces, one deep-blue accent (`--primary`), 1px borders, 6–8 px radii and 13 px body text in dense areas. Status colours (success, warning, destructive, info) are reserved for state. Motion is limited to short ease-out transitions on overlays and press feedback, and respects `prefers-reduced-motion`. No gradients, glass or decorative illustration.
+Geist and Geist Mono, neutral surfaces, one deep-blue accent (`--primary`), 1px borders, rounded corners and 13 px body text in dense areas. Status colours (success, warning, destructive, info) are reserved for state. Motion is limited to short ease-out transitions on overlays and press feedback, and respects `prefers-reduced-motion`. The layered document mark identifies Practice Desk. Translucent navigation, headers, sign-in and composer surfaces sit above cool gradients. Document paper stays opaque. Reduced transparency and motion preferences are respected.
 
 ## Accessibility
 

@@ -2,7 +2,6 @@ import { ArrowUp, Files, Loader2 } from 'lucide-react'
 import type { FormEvent, KeyboardEvent, RefObject } from 'react'
 import type { DocumentRecord } from '@/api/types'
 import { Button } from '@/components/ui/button'
-import { Kbd } from '@/components/ui/kbd'
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { pluralize } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -49,11 +48,11 @@ export function Composer({
   const nearLimit = value.length > MAX_QUESTION_LENGTH * 0.9
 
   return (
-    <form onSubmit={handleSubmit} className="@container shrink-0 border-t bg-background px-3 pt-3 pb-3 sm:px-6" data-testid="composer">
+    <form onSubmit={handleSubmit} className="@container shrink-0 px-3 pt-3 pb-5 sm:px-6" data-testid="composer">
       <div className="mx-auto w-full max-w-[760px]">
         <div
           className={cn(
-            'rounded-lg border border-border-strong/70 bg-background shadow-xs transition-[border-color,box-shadow] duration-150 ease-snappy focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/15',
+            'glass-card rounded-2xl border border-border-strong/70 p-1 transition-[border-color,box-shadow] duration-150 ease-snappy focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/15',
             disabled && 'bg-subtle',
           )}
         >
@@ -94,27 +93,17 @@ export function Composer({
                 ))}
               </SelectContent>
             </Select>
-            <span className="ml-auto hidden items-center gap-1 text-[11px] whitespace-nowrap text-muted-foreground @lg:inline-flex">
-              {nearLimit ? (
-                <span className={cn('tabular', value.length >= MAX_QUESTION_LENGTH && 'text-destructive')}>
-                  {value.length}/{MAX_QUESTION_LENGTH}
-                </span>
-              ) : (
-                <>
-                  <Kbd>Enter</Kbd> to ask
-                  <span className="mx-1 text-border-strong" aria-hidden="true">
-                    /
-                  </span>
-                  <Kbd>Shift Enter</Kbd> new line
-                </>
-              )}
-            </span>
+            {nearLimit && (
+              <span className={cn('tabular text-xs text-muted-foreground', value.length >= MAX_QUESTION_LENGTH && 'text-destructive')}>
+                {value.length}/{MAX_QUESTION_LENGTH}
+              </span>
+            )}
             <Button
               type="submit"
               size="icon-sm"
               disabled={!canSend}
               aria-label="Ask"
-              className="ml-auto shrink-0 @lg:ml-0"
+              className="ml-auto shrink-0 rounded-full"
               data-testid="ask-submit"
             >
               {pending ? (

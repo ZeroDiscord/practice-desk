@@ -1,3 +1,4 @@
+import { Brand } from '@/components/brand'
 import { FileText, MessagesSquare, Users } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router'
 import { useDocuments } from '@/api/queries'
@@ -55,6 +56,7 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" aria-label="Workspace navigation">
       <SidebarHeader className="gap-2 pt-3">
+        <Brand className="h-8 px-2 group-data-[collapsible=icon]:px-0.5" />
         <FirmSwitcher />
         <ClientSwitcher />
       </SidebarHeader>

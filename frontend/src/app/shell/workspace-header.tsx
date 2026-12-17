@@ -1,3 +1,4 @@
+import { MockBanner } from '@/components/mock-banner'
 import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useFirm, useOptionalWorkspace, workspacePaths } from '@/app/workspace-context'
@@ -27,7 +28,7 @@ export function WorkspaceHeader({ crumbs = [], actions }: { crumbs?: Crumb[]; ac
   const workspace = useOptionalWorkspace()
 
   return (
-    <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur-sm supports-[backdrop-filter]:bg-background/85">
+    <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b glass-bar px-4">
       <SidebarTrigger className="-ml-0.5 text-muted-foreground" />
       <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
       <Breadcrumb className="min-w-0 flex-1">
@@ -56,8 +57,8 @@ export function WorkspaceHeader({ crumbs = [], actions }: { crumbs?: Crumb[]; ac
           )}
           {crumbs.map((crumb, index) => (
             <Fragment key={`${crumb.label}-${index}`}>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem className="min-w-0">
+              <BreadcrumbSeparator className={workspace && !crumb.to ? 'hidden sm:block' : undefined} />
+              <BreadcrumbItem className={workspace && !crumb.to ? 'sr-only sm:not-sr-only sm:min-w-0' : 'min-w-0'}>
                 {crumb.to && index < crumbs.length - 1 ? (
                   <BreadcrumbLink asChild>
                     <Link to={crumb.to} className="truncate">
@@ -72,6 +73,7 @@ export function WorkspaceHeader({ crumbs = [], actions }: { crumbs?: Crumb[]; ac
           ))}
         </BreadcrumbList>
       </Breadcrumb>
+      <MockBanner />
       {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
     </header>
   )

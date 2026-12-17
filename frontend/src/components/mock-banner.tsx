@@ -1,19 +1,14 @@
-import { FlaskConical } from 'lucide-react'
 import { env } from '@/lib/env'
 
-/** Always visible in mock mode so simulated data is never mistaken for the real backend. */
 export function MockBanner() {
   if (!env.mocksEnabled) return null
   return (
-    <div
+    <span
       role="note"
-      className="flex h-7 shrink-0 items-center justify-center gap-1.5 border-b border-warning/25 bg-warning-soft px-3 text-[12px] text-[oklch(0.42_0.1_60)]"
+      title="Responses are simulated in this browser"
+      className="inline-flex shrink-0 items-center rounded-full border border-primary/15 bg-info-soft px-2 py-0.5 text-[11px] font-medium text-primary"
     >
-      <FlaskConical className="size-3.5" aria-hidden="true" />
-      <span className="truncate">
-        <span className="font-medium">Mock API.</span> Responses are simulated in your browser; this is not the backend
-        integration.
-      </span>
-    </div>
+      Mock API
+    </span>
   )
 }
